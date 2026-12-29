@@ -17,7 +17,7 @@ let problem = code ? '' : 'noLink';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // pCloud puts each upload into "Files from <names> on <date>". The program on the owner's Mac
 // (sort.mjs) moves "Event …" uploads into that occasion's folder and all others to the top folder.
-const label = params.get('e') === '1'
+const label = names
   ? `Event ${safe([ANLASS[type] || custom, names, date].filter(Boolean).join(' '), 90)}`
   : 'ohne Namen';
 
