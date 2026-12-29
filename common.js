@@ -1,3 +1,5 @@
+// Folder name of an occasion; also used by the card page.
+export const ANLASS = { wedding: 'Hochzeit', engagement: 'Verlobung', birthday: 'Geburtstag' };
 export const TYPES = ['wedding', 'engagement', 'birthday', 'other'];
 export const isShareLink = (v) => /publink/i.test(v);
 

@@ -1,6 +1,6 @@
 // Sends files straight from the guest's phone into the owner's pCloud "file request" folder.
 import { initI18n, t, size } from './i18n.js';
-import { TYPES, linkCode, safe } from './common.js';
+import { TYPES, ANLASS, linkCode, safe } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -8,34 +8,55 @@ const code = linkCode(params.get('k') || '');
 const names = (params.get('n') || '').slice(0, 60);
 const type = TYPES.includes(params.get('t')) ? params.get('t') : 'other';
 const items = [];
+const custom = (params.get('a') || '').slice(0, 40);
+const date = (params.get('d') || '').slice(0, 40);
 // pCloud accounts live in the EU or the US; the wrong one answers "invalid code" (2012).
 let hosts = ['https://eapi.pcloud.com', 'https://api.pcloud.com'];
 let running = false;
 let problem = code ? '' : 'noLink';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// Everything should land directly in the owner's folder, so we send no "names" (with it pCloud
-// makes a "Files from <names>" subfolder). If pCloud insists on one, this label is used and
-// Sredi.command moves the files back up.
-const NO_NAME = 'ohne Namen';
-let needNames = false;
+// pCloud puts each upload into "Files from <names> on <date>". The program on the owner's Mac
+// (sort.mjs) moves "Event …" uploads into that occasion's folder and all others to the top folder.
+const label = params.get('e') === '1'
+  ? `Event ${safe([ANLASS[type] || custom, names, date].filter(Boolean).join(' '), 90)}`
+  : 'ohne Namen';
 
-// "29.12.2026 Amra 21-10.jpg": date, sender ("Gast" without a name), upload time.
-// Equal names are safe: each upload gets its own pCloud folder, and Sredi.command numbers them.
-function stamp(file, guest) {
-  const d = new Date();
+// When the picture or video was taken, read from the file itself; null if it does not say.
+async function takenAt(file) {
+  const text = async (blob) => new TextDecoder('latin1').decode(await blob.arrayBuffer());
+  try {
+    if (/\.(jpe?g|heic|heif|png|dng|tiff?)$/i.test(file.name)) {
+      const m = /(20\d\d):(0\d|1[0-2]):([0-3]\d) ([0-2]\d):([0-5]\d):[0-5]\d/.exec(await text(file.slice(0, 1 << 20)));
+      return m ? new Date(m[1], m[2] - 1, m[3], m[4], m[5]) : null;
+    }
+    if (!/\.(mp4|mov|m4v|3gp)$/i.test(file.name)) return null;
+    for (const part of [file.slice(0, 2 << 20), file.slice(-(4 << 20))]) {
+      const buf = new DataView(await part.arrayBuffer());
+      const at = (await text(part)).indexOf('mvhd');
+      if (at < 0 || at + 16 > buf.byteLength) continue;
+      const secs = buf.getUint8(at + 4) ? Number(buf.getBigUint64(at + 8)) : buf.getUint32(at + 8);
+      const d = new Date(Date.UTC(1904, 0, 1) + secs * 1000);
+      return d.getFullYear() >= 2000 ? d : null;
+    }
+  } catch { /* unreadable: use the upload time */ }
+  return null;
+}
+
+// "29.12.2026 14-08 Amra.jpg": date and time taken (else now), then sender or "Gast".
+async function stamp(file, guest) {
+  const d = (await takenAt(file)) || new Date();
   const p = (n) => String(n).padStart(2, '0');
   const ext = /\.([a-z0-9]{1,8})$/i.exec(file.name)?.[1];
   const day = `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`;
-  return `${day} ${guest || 'Gast'} ${p(d.getHours())}-${p(d.getMinutes())}` + (ext ? `.${ext}` : '');
+  return `${day} ${p(d.getHours())}-${p(d.getMinutes())} ${guest || 'Gast'}` + (ext ? `.${ext}` : '');
 }
 
 function send(host, item, onProgress) {
   return new Promise((resolve, reject) => {
     const form = new FormData();
-    const label = needNames ? NO_NAME : '';
     form.append('file', item.file, item.sendAs);
     const x = new XMLHttpRequest();
-    x.open('POST', `${host}/uploadtolink?code=${encodeURIComponent(code)}${label ? `&names=${encodeURIComponent(label)}` : ''}&nopartial=1&renameifexists=1`);
+    x.open('POST', `${host}/uploadtolink?code=${encodeURIComponent(code)}&names=${encodeURIComponent(label)}&nopartial=1&renameifexists=1`);
     x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     x.onerror = () => reject({ result: -1 });
     x.onload = () => {
@@ -64,13 +85,13 @@ async function run() {
     for (let attempt = 1; ; attempt++) {
       try {
         if (hosts.length > 1) await findHost();
+        item.sendAs ||= await stamp(item.file, item.guest);
         await send(hosts[0], item, (p) => { item.progress = p; item.state = 'sending'; render(item); });
         item.state = 'done';
         item.progress = 1;
         break;
       } catch (e) {
         const final = [2012, 7002, 7004, 7007, 7008, 2008].includes(e.result);
-        if (!final && e.result > 0 && !needNames) { needNames = true; attempt--; continue; }
         if (!final && attempt < 4) { item.state = 'retrying'; render(item); await sleep(2000 * attempt); continue; }
         item.state = 'failed';
         item.error = [2012, 7002, 7004].includes(e.result) ? 'closed' : [7007, 7008, 2008].includes(e.result) ? 'e_storage_full' : 'e_generic';
@@ -134,7 +155,7 @@ function summary() {
 function renderPage() {
   document.title = names || 'Mustafi Studio';
   $('names').textContent = names;
-  $('date').textContent = (params.get('d') || '').slice(0, 40);
+  $('date').textContent = [type === 'other' ? custom : '', date].filter(Boolean).join(' · ');
   $('date').hidden = !$('date').textContent;
   $('headline').textContent = t(`headline_${type}`);
   $('private').textContent = names ? t('private', { names }) : '';
@@ -151,7 +172,7 @@ for (const [button, input] of [['choose', 'media'], ['chooseFiles', 'anyfile']])
 $('send').addEventListener('click', () => {
   const guest = safe($('name').value, 40);
   for (const i of items.filter((x) => x.state === 'selected')) {
-    Object.assign(i, { guest, sendAs: stamp(i.file, guest), state: 'waiting' });
+    Object.assign(i, { guest, state: 'waiting' });
     render(i);
   }
   run();

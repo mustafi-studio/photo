@@ -28,6 +28,10 @@ async function draw() {
   const code = linkCode($('link').value);
   const names = $('names').value.trim();
   const date = $('date').value.trim();
+  const type = $('type').value;
+  $('customField').hidden = type !== 'other';
+  const custom = type === 'other' ? $('custom').value.trim() : '';
+  const sub = [custom, date].filter(Boolean).join(' · ');
   const raw = $('link').value.trim();
   const accepted = code ? await accepts(code) : false;
   if (seq !== drawing) return;
@@ -35,9 +39,9 @@ async function draw() {
   $('problem').hidden = !wrong;
   $('problem').textContent = wrong ? t(wrong) : '';
   url = '';
-  if (code && accepted && names) {
+  if (code && accepted && names && (type !== 'other' || custom)) {
     const u = new URL('./', location.href);
-    u.search = new URLSearchParams({ k: code, n: names, t: $('type').value, ...(date && { d: date }) });
+    u.search = new URLSearchParams({ k: code, n: names, t: type, e: '1', ...(custom && { a: custom }), ...(date && { d: date }) });
     url = u.href;
   }
   $('download').disabled = $('copy').disabled = !url;
@@ -64,12 +68,14 @@ async function draw() {
     c.drawImage(qr, 180, 250, 880, 880);
   }
   text(names, 1245, 140, script);
-  if (date) text(date, 1335, 54, serif);
+  if (sub) text(sub, 1335, 54, serif);
   if (studio.width) { const h = 250, w = (studio.width / studio.height) * h; c.drawImage(studio, 620 - w / 2, 1420, w, h); }
   if (location.protocol !== 'https:') { c.fillStyle = '#c00'; text(t('testCard'), 80, 60, serif); }
 }
 
-for (const id of ['link', 'type', 'names', 'date']) $(id).addEventListener('input', draw);
+try { $('link').value = localStorage.getItem('link') || ''; } catch { /* private mode */ }
+$('link').addEventListener('input', () => { try { localStorage.setItem('link', $('link').value); } catch { /* private mode */ } });
+for (const id of ['link', 'type', 'custom', 'names', 'date']) $(id).addEventListener('input', draw);
 $('copy').addEventListener('click', async () => { await navigator.clipboard.writeText(url); $('copy').textContent = t('copied'); });
 $('download').addEventListener('click', () => $('card').toBlob((blob) => {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `qr-${$('names').value.replace(/[^\p{L}\p{N}]+/gu, '-')}.png` });
