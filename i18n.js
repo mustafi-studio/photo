@@ -52,7 +52,7 @@ const T = {
     branding: 'Platzhalter-Design aktiv. Bitte im Ordner „branding“ ergänzen: {list}', qr: 'QR-Code', noPreview: 'Keine Vorschau', offline: 'Keine Verbindung zum Server.',
   },
   bs: {
-    headline_wedding: 'Naše vjenčanje vašim očima', headline_engagement: 'Naše zaruke vašim očima', headline_birthday: 'Rođendan vašim očima', headline_other: 'Naše slavlje vašim očima',
+    headline_wedding: 'Naše vjenčanje vašim očima', headline_engagement: 'Naše vjenčanje vašim očima', headline_birthday: 'Rođendan vašim očima', headline_other: 'Naše slavlje vašim očima',
     shareLink: 'Ovo je link za dijeljenje: gosti bi mogli gledati vaš folder. Koristite „Request files“ (Dateien anfordern).', refused: 'pCloud ne prihvata ovaj link (pogrešan, obrisan ili istekao).',
     customAnlass: 'Vaše slavlje',
     linkLabel: 'pCloud link za slanje fajlova', linkHelp: 'pCloud: desni klik na mapu → Request files (Zatraži datoteke) → kopirajte link i zalijepite ovdje.', copy: 'Kopiraj adresu strane za goste', copied: 'Kopirano', badLink: 'Prvo zalijepite pCloud link', noLink: 'Otvorite ovu stranu preko QR koda s pozivnice.',
