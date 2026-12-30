@@ -18,6 +18,28 @@
 @font-face { font-family: 'Montserrat'; src: url('fonts/montserrat-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
 @font-face { font-family: 'Montserrat'; src: url('fonts/montserrat-latin-ext-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
 @font-face { font-family: 'Montserrat'; src: url('fonts/montserrat-latin-ext-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: 'Cinzel'; src: url('fonts/cinzel-latin-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: 'Cinzel'; src: url('fonts/cinzel-latin-ext-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: 'Cinzel'; src: url('fonts/cinzel-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: 'Cinzel'; src: url('fonts/cinzel-latin-ext-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: 'Marcellus'; src: url('fonts/marcellus-latin-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: 'Marcellus'; src: url('fonts/marcellus-latin-ext-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: 'Josefin'; src: url('fonts/josefin-sans-latin-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: 'Josefin'; src: url('fonts/josefin-sans-latin-ext-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: 'Josefin'; src: url('fonts/josefin-sans-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: 'Josefin'; src: url('fonts/josefin-sans-latin-ext-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: 'Allura'; src: url('fonts/allura-latin-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: 'Allura'; src: url('fonts/allura-latin-ext-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: 'Alex Brush'; src: url('fonts/alex-brush-latin-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: 'Alex Brush'; src: url('fonts/alex-brush-latin-ext-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-ext-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-ext-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: 'Abril Fatface'; src: url('fonts/abril-fatface-latin-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: 'Abril Fatface'; src: url('fonts/abril-fatface-latin-ext-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: 'Parisienne'; src: url('fonts/parisienne-latin-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: 'Parisienne'; src: url('fonts/parisienne-latin-ext-400.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
 
 :root { --paper: #fff; --ink: #0b0b0b; --muted: #666; --line: #e4e4e4; --serif: 'Blosta', 'Cormorant', Georgia, serif; --script: 'Blosta Script', 'Pinyon', cursive; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -132,17 +154,45 @@ h1 { text-transform: uppercase; letter-spacing: .1em; font-size: clamp(1.4rem, 5
 
 /* guest page in the design chosen for the card */
 .designed { --muted: color-mix(in srgb, var(--ink) 72%, var(--paper)); --line: color-mix(in srgb, var(--ink) 20%, var(--paper)); }
-.designed #names { font: var(--name-style) calc(clamp(2.6rem, 11vw, 4rem) * var(--name-scale))/1.25 var(--name-font); overflow-wrap: anywhere; }
-.designed h1 { font: var(--title-style) calc(clamp(1.5rem, 6vw, 2.2rem) * var(--title-scale))/1.25 var(--title-font); text-transform: none; letter-spacing: 0; }
-.designed .date { font: calc(1.15rem * var(--date-scale))/1.4 var(--title-font); letter-spacing: .1em; }
+.designed #names { font: var(--name-style) calc(clamp(2.6rem, 11vw, 4rem) * var(--name-scale))/1.25 var(--name-font); color: var(--name-color); overflow-wrap: anywhere; }
+.designed h1 { font: var(--title-style) calc(clamp(1.5rem, 6vw, 2.2rem) * var(--title-scale))/1.25 var(--title-font); color: var(--title-color); text-transform: none; letter-spacing: 0; }
+.designed .date { font: var(--date-style) calc(1.15rem * var(--date-scale))/1.4 var(--date-font); color: var(--date-color); letter-spacing: .1em; }
 .designed #names, .designed h1, .designed .date { text-align: var(--align); }
 .designed .queue .preview { background: var(--line); }
 .designed .drop { border-color: var(--accent); }
 .designed .drop .plus { border-color: var(--accent); }
 .strip { display: block; width: 100%; max-width: 34rem; margin: 0 auto; }
-.frame-line, .frame-double { margin: 10px; min-height: calc(100dvh - 20px); outline: 2px solid var(--accent); }
+.frame-line, .frame-double { margin: 10px; min-height: calc(100dvh - 20px); outline: 2px solid var(--border, var(--accent)); }
 .frame-double { outline-style: double; outline-width: 6px; }
 .plate { background: #fff; border-radius: 10px; padding: 8px; box-sizing: content-box; }
 .contacts { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 1.4rem; margin-top: .8rem; font: .85rem/1.4 'Montserrat', sans-serif; }
 .contacts a, .contacts span { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; color: var(--ink); text-decoration: none; }
 .contacts svg { width: 18px; height: 18px; flex: none; }
+.strip.tall { margin-bottom: -3.2rem; }
+.strip.tall + .langs { position: relative; }
+.part { border: 0; border-top: 1px solid var(--line); padding-top: .9rem; display: grid; gap: .8rem; min-width: 0; }
+.part legend { padding-right: .8rem; font-weight: 600; }
+.part .row3 { display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 1rem; align-items: end; }
+.part textarea { width: 100%; min-height: 6.5rem; padding: .5rem; border: 1px solid var(--ink); border-radius: 0; font: inherit; color: inherit; resize: vertical; }
+.part input[type=range] { display: block; }
+.designed .langs button { background: none; }
+.categories { display: flex; flex-wrap: wrap; gap: .4rem; }
+.categories button { padding: .3rem 1rem; }
+.categories button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.hero-box { display: grid; place-items: center; margin: 0 -1rem; }
+.hero-box > * { grid-area: 1 / 1; min-width: 0; }
+.hero-box .hero { width: 100%; }
+.hero-box > div { width: 54%; text-align: center; }
+.designed .hero-box #names { font-size: calc(clamp(1.5rem, 7.4vw, 2.5rem) * var(--name-scale)); line-height: 1.2; margin: 0; }
+.designed .hero-box #names, .designed .hero-box .date { text-align: center; }
+.designed .hero-box #names, .designed .hero-box .date { text-shadow: 0 0 10px var(--paper), 0 0 10px var(--paper), 0 0 18px var(--paper); }
+.maker canvas.wide { max-width: 34rem; }
+.hero-box .ticket + div { width: 66%; }
+.designed .hero-box .ticket + div > * { text-shadow: none; }
+.hero-box .ticket + div { padding-top: .9rem; }
+.invite textarea { width: 100%; min-height: 6.5rem; padding: .5rem; border: 1px solid var(--ink); border-radius: 0; font: inherit; color: inherit; resize: vertical; }
+#i-same[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+#i-designs button[aria-pressed=true] { outline: 2px solid var(--ink); }
+.maker canvas.spread { max-width: 34rem; }
+.maker canvas.tent { max-width: 22rem; }
+.invite [hidden] { display: none; }

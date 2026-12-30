@@ -1,7 +1,7 @@
 // Sends files straight from the guest's phone into the owner's pCloud "file request" folder.
 import { initI18n, t, size } from './i18n.js';
 import { TYPES, ANLASS, linkCode, safe } from './common.js';
-import { CONTACTS, contact, contactLink, decodeDesign, fontFamily, isDark, strip } from './design.js';
+import { CONTACTS, contact, contactLink, border, decodeDesign, hasBorder, lineColor, fontFamily, isDark, strip } from './design.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -160,7 +160,7 @@ function renderPage() {
   $('date').textContent = [type === 'other' ? custom : '', date].filter(Boolean).join(' · ');
   $('date').hidden = !$('date').textContent;
   $('headline').textContent = headline || t(`headline_${type}`);
-  $('private').textContent = names ? t('private', { names }) : '';
+  $('private').textContent = names ? t('private', { names: type === 'event' ? t('hosts') : names }) : '';
   $('problem').hidden = !problem;
   $('problem').textContent = problem ? t(problem) : '';
   $('form').hidden = !!problem;
@@ -173,14 +173,20 @@ function applyDesign() {
   if (s) {
     const d = decodeDesign(s), root = document.body;
     const style = (part) => `${d[`${part}Italic`] ? 'italic' : 'normal'} ${d[`${part}Bold`] ? 700 : 400}`;
-    const vars = { paper: d.paper, ink: d.ink, accent: d.accent, align: d.align, 'title-font': fontFamily(d.titleFont), 'name-font': fontFamily(d.nameFont),
-      'title-style': style('title'), 'name-style': style('name'), 'title-scale': d.titleSize / 80, 'name-scale': d.nameSize / 140, 'date-scale': d.dateSize / 54 };
+    const vars = { paper: d.paper, ink: d.ink, accent: lineColor(d), align: d.align, 'title-font': fontFamily(d.titleFont), 'name-font': fontFamily(d.nameFont),
+      'title-style': style('title'), 'date-style': style('date'), 'date-font': fontFamily(d.dateFont), border: border(d),
+      'title-color': d.titleColor, 'name-color': d.nameColor, 'date-color': d.dateColor, 'name-style': style('name'), 'title-scale': d.titleSize / 80, 'name-scale': d.nameSize / 140, 'date-scale': d.dateSize / 54 };
     for (const [k, v] of Object.entries(vars)) root.style.setProperty(`--${k}`, v);
-    root.classList.add('designed', `frame-${d.frame}`);
+    root.classList.add('designed', `frame-${hasBorder(d) ? 'line' : d.frame}`);
     document.documentElement.style.background = d.paper;
     if (isDark(d.paper)) $('logo').classList.add('plate');
     const top = strip(d, 'top'), bottom = strip(d, 'bottom');
-    if (top) root.prepend(top);
+    if (top?.classList.contains('hero')) { // names and date stand inside the wreath
+      const hero = Object.assign(document.createElement('div'), { className: 'hero-box' }), inside = document.createElement('div');
+      $('names').before(hero);
+      inside.append($('names'), $('date'));
+      hero.append(top, inside);
+    } else if (top) root.prepend(top);
     if (bottom) root.append(bottom);
   }
   for (const [kind, key] of CONTACTS.map((k, n) => [k, 'iyp'[n]])) {

@@ -1,7 +1,10 @@
 // Builds the guest page address and a printable card with its QR code. Nothing is sent anywhere.
 import { initI18n, t } from './i18n.js';
 import { linkCode, isShareLink } from './common.js';
-import { W, H, DESIGNS, FRAME_NAMES, CONTACTS, contact, encodeDesign, loadFonts, paint } from './design.js';
+import { CATEGORIES, DESIGNS, FRAME_NAMES, CONTACTS, cardSize, contact, encodeDesign, isWide, loadFonts, paint, resolve } from './design.js';
+import { PHOTOS, PHOTO_NAMES, setOwnPhoto } from './photos.js';
+import { sheetPdf } from './sheet.js';
+import { drawInvitation, initInvitation } from './invitation.js';
 
 const $ = (id) => document.getElementById(id);
 const studio = new Image();
@@ -9,12 +12,14 @@ studio.src = 'studio.png';
 let url = '';
 let drawing = 0;
 
-// The design fields of the form; a ready-made design fills all of them except the headline.
-const FIELDS = Object.keys(DESIGNS.classic);
+// The design fields of the form; a ready-made design fills all of them except these four.
+const KEEP = ['headline', 'layout', 'noteKind', 'noteText'];
+const FIELDS = Object.keys(resolve({}));
 const readDesign = () => Object.fromEntries(FIELDS.map((id) => [id, $(id).type === 'checkbox' ? $(id).checked : $(id).value]));
-function showDesign(d) {
+function showDesign(design) {
+  const d = resolve(design);
   for (const id of FIELDS) {
-    const value = d[id] ?? DESIGNS.classic[id];
+    const value = d[id];
     if ($(id).type === 'checkbox') $(id).checked = value; else $(id).value = value;
     if ($(id).tagName === 'SELECT' && !$(id).value) $(id).value = DESIGNS.classic[id]; // saved by an older version
   }
@@ -51,6 +56,13 @@ async function draw() {
   const wrong = !raw ? '' : isShareLink(raw) ? 'shareLink' : !code ? 'badLink' : !accepted ? 'refused' : '';
   $('problem').hidden = !wrong;
   $('problem').textContent = wrong ? t(wrong) : '';
+  if ($('noteKind').value !== 'own') $('noteText').value = t(`note_${$('noteKind').value}`);
+  const boxed = !!PHOTOS[$('photo').value].box; // the code sits inside a wreath: no room for the small text
+  const ticket = !!PHOTOS[$('photo').value].ticket; // tickets are always wide
+  $('layoutField').hidden = ticket;
+  $('layout').querySelector('[value=text]').hidden = boxed;
+  $('note').hidden = !ticket && $('layout').value !== 'wide' && (boxed || $('layout').value !== 'text');
+  $('veilField').hidden = ticket || $('photo').value === 'none';
   const d = readDesign();
   const contacts = Object.fromEntries(CONTACTS.map((k) => [k, contact(k, $(k).value)]));
   url = '';
@@ -62,25 +74,53 @@ async function draw() {
     for (const [key, value] of Object.entries(extra)) if (value) u.searchParams.set(key, value);
     url = u.href;
   }
-  $('download').disabled = $('copy').disabled = !url;
+  $('download').disabled = $('sheet').disabled = $('copy').disabled = !url;
   $('url').textContent = url;
   if (url) $('url').href = url; else $('url').removeAttribute('href');
   const title = d.headline.trim() || t(`headline_${type}`);
   await Promise.all([loadFonts(d, title + sub, names), studio.decode()]).catch(() => {});
   if (seq !== drawing) return;
+  [$('card').width, $('card').height] = cardSize(d);
+  $('card').classList.toggle('wide', isWide(d));
   const c = $('card').getContext('2d');
   const qr = url ? window.QRCode.create(url, { errorCorrectionLevel: 'M' }) : null;
   paint(c, d, { title, names, sub, code: qr, studio, contacts });
-  if (location.protocol !== 'https:') { c.fillStyle = '#c00'; c.textAlign = 'center'; c.font = '60px serif'; c.fillText(t('testCard'), W / 2, 80); }
+  drawInvitation({ design: d, names, sub, type, ready: !!names && (type !== 'other' || !!custom), url, contacts });
+  if (location.protocol !== 'https:') { c.fillStyle = '#c00'; c.textAlign = 'center'; c.font = '60px serif'; c.fillText(t('testCard'), $('card').width / 2, 80); }
 }
 
 try { $('link').value = localStorage.getItem('link') || ''; } catch { /* private mode */ }
 $('link').addEventListener('input', () => { try { localStorage.setItem('link', $('link').value); } catch { /* private mode */ } });
 for (const frame of FRAME_NAMES) $('frame').append(new Option('', frame));
+for (const photo of PHOTO_NAMES) $('photo').append(new Option('', photo));
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('design')) || {}; } catch { /* private mode or damaged */ }
+if (saved.photo === 'own') saved.photo = 'none'; // the picture itself is not kept
 showDesign(saved);
+// "Colour of all text" also changes the single colours that were still the same as it.
+let ink = $('ink').value;
+$('ink').addEventListener('input', () => {
+  for (const id of ['titleColor', 'nameColor', 'dateColor', 'noteColor']) if ($(id).value === ink) $(id).value = $('ink').value;
+  ink = $('ink').value;
+});
+$('noteText').addEventListener('input', () => { $('noteKind').value = 'own'; });
+$('noteKind').addEventListener('input', () => { if ($('noteKind').value !== 'own') $('noteCaps').checked = $('noteKind').value === 'short'; });
 for (const id of FIELDS) $(id).addEventListener('input', () => { saveDesign(); draw(); });
+
+initInvitation(studio, save); // before the texts are translated
+
+let before = $('photo').value;
+$('photo').addEventListener('input', () => { if ($('photo').value === 'own') { $('ownPhoto').click(); $('photo').value = before; } else if (before === 'own') $('veil').value = '0'; before = $('photo').value; saveDesign(); draw(); });
+$('ownPhoto').addEventListener('change', async () => {
+  const [file] = $('ownPhoto').files;
+  $('ownPhoto').value = '';
+  if (!file) return;
+  try { await setOwnPhoto(file); } catch { alert(t('ownPhotoBad')); return; }
+  before = $('photo').value = 'own';
+  if ($('veil').value === '0') $('veil').value = '30';
+  saveDesign(); draw();
+});
+$('ownButton').addEventListener('click', () => $('ownPhoto').click());
 
 let known = {};
 try { known = JSON.parse(localStorage.getItem('contacts')) || {}; } catch { /* private mode or damaged */ }
@@ -89,27 +129,49 @@ for (const k of CONTACTS) {
   $(k).addEventListener('input', () => { try { localStorage.setItem('contacts', JSON.stringify(Object.fromEntries(CONTACTS.map((id) => [id, $(id).value])))); } catch { /* private mode */ } draw(); });
 }
 
-// Small pictures of the ready-made designs.
+// Small pictures of the ready-made designs, one occasion at a time; each is drawn when it is first shown.
 const sample = window.QRCode.create('https://mustafi-studio.github.io/photo/', { errorCorrectionLevel: 'M' });
-for (const [id, d] of Object.entries(DESIGNS)) {
+const pictures = new Map();
+function picture(id) {
+  if (pictures.has(id)) return pictures.get(id);
+  const d = DESIGNS[id];
   const button = Object.assign(document.createElement('button'), { type: 'button' });
-  const small = Object.assign(document.createElement('canvas'), { width: W / 4, height: H / 4 });
+  const small = Object.assign(document.createElement('canvas'), { width: cardSize(d)[0] / 4, height: cardSize(d)[1] / 4 });
   const label = document.createElement('span');
   label.dataset.i18n = `design_${id}`;
+  label.textContent = t(`design_${id}`);
   button.append(small, label);
-  button.addEventListener('click', () => { showDesign({ ...d, headline: $('headline').value }); saveDesign(); draw(); });
-  $('designs').append(button);
-  Promise.all([loadFonts(d, 'Mustafi Studio', 'Ana & Adi'), studio.decode()]).catch(() => {}).then(() => {
+  button.addEventListener('click', () => { showDesign({ ...d, ...Object.fromEntries(KEEP.map((k) => [k, $(k).value])) }); $('noteCaps').checked = $('noteKind').value === 'short'; ink = $('ink').value; before = $('photo').value; saveDesign(); draw(); });
+  Promise.all([loadFonts(resolve(d), 'Mustafi Studio', 'Ana & Adi'), studio.decode()]).catch(() => {}).then(() => {
     const c = small.getContext('2d');
     c.scale(0.25, 0.25);
     paint(c, d, { title: 'Mustafi Studio', names: 'Ana & Adi', sub: '', code: sample, studio });
   });
+  pictures.set(id, button);
+  return button;
 }
+function showCategory(category) {
+  $('designs').replaceChildren(...CATEGORIES[category].map(picture));
+  for (const el of $('designs').querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const b of $('categories').children) b.setAttribute('aria-pressed', b.dataset.category === category);
+}
+for (const category of Object.keys(CATEGORIES)) {
+  const b = Object.assign(document.createElement('button'), { type: 'button' });
+  b.dataset.category = category;
+  b.dataset.i18n = ['all', 'real', 'ticket'].includes(category) ? `cat_${category}` : category;
+  b.addEventListener('click', () => showCategory(category));
+  $('categories').append(b);
+}
+$('type').addEventListener('input', () => showCategory($('type').value));
+showCategory($('type').value);
 for (const id of ['link', 'type', 'custom', 'names', 'date']) $(id).addEventListener('input', draw);
 $('copy').addEventListener('click', async () => { await navigator.clipboard.writeText(url); $('copy').textContent = t('copied'); });
-$('download').addEventListener('click', () => $('card').toBlob((blob) => {
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `qr-${$('names').value.replace(/[^\p{L}\p{N}]+/gu, '-')}.png` });
+function save(blob, ending, start = 'qr') {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${start}-${$('names').value.replace(/[^\p{L}\p{N}]+/gu, '-')}${ending}` });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-}));
-initI18n(() => { for (const o of $('frame').options) o.textContent = t(`frame_${o.value}`); draw(); });
+}
+$('download').addEventListener('click', () => $('card').toBlob((blob) => save(blob, '.png')));
+// One A4 page with the card four times, in its true size (A6), to print and cut.
+$('sheet').addEventListener('click', () => $('card').toBlob(async (blob) => save(sheetPdf(new Uint8Array(await blob.arrayBuffer()), $('card').width, $('card').height), '-A4.pdf'), 'image/jpeg', 0.96));
+initI18n(() => { for (const o of document.querySelectorAll('#frame option, #i-frame option')) o.textContent = t(`frame_${o.value}`); for (const o of $('photo').options) o.textContent = t(PHOTOS[o.value] && ['none', 'own'].includes(o.value) ? `photo_${o.value}` : `design_${o.value}`); draw(); });

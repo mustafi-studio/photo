@@ -1,6 +1,6 @@
 // Folder name of an occasion; also used by the card page.
-export const ANLASS = { wedding: 'Hochzeit', engagement: 'Verlobung', birthday: 'Geburtstag' };
-export const TYPES = ['wedding', 'engagement', 'birthday', 'other'];
+export const ANLASS = { wedding: 'Hochzeit', engagement: 'Verlobung', birthday: 'Geburtstag', anniversary: 'Jubiläum', baby: 'Baby', graduation: 'Abschluss', event: 'Event' };
+export const TYPES = ['wedding', 'engagement', 'birthday', 'anniversary', 'baby', 'graduation', 'event', 'other'];
 export const isShareLink = (v) => /publink/i.test(v);
 
 /** Accepts a pCloud file-request link (…code=XYZ) or the bare code. */

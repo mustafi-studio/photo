@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-start="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,46 +12,84 @@
 <script type="module" src="card.js"></script>
 </head>
 <body>
-<nav class="langs" aria-label="Language"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="bs">BS</button><button type="button" data-lang="sq">SQ</button></nav>
+<nav class="langs" aria-label="Language"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="sq">SQ</button><button type="button" data-lang="bs">BS</button></nav>
 <main class="maker">
   <img class="studio-head" src="studio.png" alt="Mustafi Studio">
   <label><span class="label" data-i18n="linkLabel"></span><input type="text" id="link" autocomplete="off"></label>
   <p class="hint" data-i18n="linkHelp"></p>
   <label><span class="label" data-i18n="eventType"></span><select id="type">
     <option value="wedding" data-i18n="wedding"></option><option value="engagement" data-i18n="engagement"></option>
-    <option value="birthday" data-i18n="birthday"></option><option value="other" data-i18n="other"></option></select></label>
+    <option value="birthday" data-i18n="birthday"></option><option value="anniversary" data-i18n="anniversary"></option><option value="baby" data-i18n="baby"></option><option value="graduation" data-i18n="graduation"></option><option value="event" data-i18n="event"></option>
+    <option value="other" data-i18n="other"></option></select></label>
   <label id="customField" hidden><span class="label" data-i18n="customAnlass"></span><input type="text" id="custom" maxlength="40"></label>
   <label><span class="label" data-i18n="eventNames"></span><input type="text" id="names" maxlength="60"></label>
   <label><span class="label" data-i18n="eventDate"></span><input type="text" id="date" maxlength="40"></label>
   <div class="pair3"><label><span class="label" data-i18n="instagram"></span><input type="text" id="instagram" maxlength="200" autocomplete="off"></label><label><span class="label" data-i18n="youtube"></span><input type="text" id="youtube" maxlength="200" autocomplete="off"></label><label><span class="label" data-i18n="phone"></span><input type="text" id="phone" maxlength="200" autocomplete="off"></label></div>
   <span class="label" data-i18n="chooseDesign"></span>
+  <div class="categories" id="categories"></div>
   <div class="designs" id="designs"></div>
+  <div class="pair"><label><span class="label" data-i18n="photo"></span><select id="photo"></select></label><label id="veilField"><span class="label" data-i18n="veil"></span><input type="range" id="veil" min="0" max="90" step="5"></label></div>
+  <button type="button" id="ownButton" data-i18n="ownButton"></button><input type="file" id="ownPhoto" accept="image/*" hidden>
+  <p class="hint" data-i18n="ownHint"></p>
+  <label id="layoutField"><span class="label" data-i18n="layout"></span><select id="layout"><option value="classic" data-i18n="layout_classic"></option><option value="text" data-i18n="layout_text"></option><option value="wide" data-i18n="layout_wide"></option></select></label>
   <details class="design"><summary data-i18n="design"></summary><div class="design-body">
-    <label><span class="label" data-i18n="customHeadline"></span><input type="text" id="headline" maxlength="60"></label>
-    <div class="pair">
-      <label><span class="label" data-i18n="titleFont"></span><select id="titleFont"><option value="cormorant">Cormorant Garamond</option><option value="playfair">Playfair Display</option><option value="montserrat">Montserrat</option><option value="pinyon">Pinyon Script</option><option value="vibes">Great Vibes</option><option value="dancing">Dancing Script</option></select></label>
-      <label><span class="label" data-i18n="titleSize"></span><input type="range" id="titleSize" min="50" max="120" step="2"></label>
+    <fieldset class="part"><legend data-i18n="partTitle"></legend>
+      <label><span class="label" data-i18n="customHeadline"></span><input type="text" id="headline" maxlength="60"></label>
+      <div class="row3"><label><span class="label" data-i18n="font"></span><select id="titleFont"><option value="cormorant">Cormorant Garamond</option><option value="playfair">Playfair Display</option><option value="cinzel">Cinzel</option><option value="marcellus">Marcellus</option><option value="oswald">Oswald</option><option value="abril">Abril Fatface</option><option value="montserrat">Montserrat</option><option value="josefin">Josefin Sans</option><option value="pinyon">Pinyon Script</option><option value="vibes">Great Vibes</option><option value="allura">Allura</option><option value="alex">Alex Brush</option><option value="parisienne">Parisienne</option><option value="dancing">Dancing Script</option></select></label><label><span class="label" data-i18n="size"></span><input type="range" id="titleSize" min="46" max="120" step="2"></label><label><span class="label" data-i18n="color"></span><input type="color" id="titleColor"></label></div>
       <div class="checks"><label class="check"><input type="checkbox" id="titleBold"><span data-i18n="bold"></span></label><label class="check"><input type="checkbox" id="titleItalic"><span data-i18n="italic"></span></label></div>
-    </div>
-    <div class="pair">
-      <label><span class="label" data-i18n="nameFont"></span><select id="nameFont"><option value="cormorant">Cormorant Garamond</option><option value="playfair">Playfair Display</option><option value="montserrat">Montserrat</option><option value="pinyon">Pinyon Script</option><option value="vibes">Great Vibes</option><option value="dancing">Dancing Script</option></select></label>
-      <label><span class="label" data-i18n="nameSize"></span><input type="range" id="nameSize" min="80" max="180" step="2"></label>
+    </fieldset>
+    <fieldset class="part"><legend data-i18n="partName"></legend>
+      <div class="row3"><label><span class="label" data-i18n="font"></span><select id="nameFont"><option value="cormorant">Cormorant Garamond</option><option value="playfair">Playfair Display</option><option value="cinzel">Cinzel</option><option value="marcellus">Marcellus</option><option value="oswald">Oswald</option><option value="abril">Abril Fatface</option><option value="montserrat">Montserrat</option><option value="josefin">Josefin Sans</option><option value="pinyon">Pinyon Script</option><option value="vibes">Great Vibes</option><option value="allura">Allura</option><option value="alex">Alex Brush</option><option value="parisienne">Parisienne</option><option value="dancing">Dancing Script</option></select></label><label><span class="label" data-i18n="size"></span><input type="range" id="nameSize" min="80" max="180" step="2"></label><label><span class="label" data-i18n="color"></span><input type="color" id="nameColor"></label></div>
       <div class="checks"><label class="check"><input type="checkbox" id="nameBold"><span data-i18n="bold"></span></label><label class="check"><input type="checkbox" id="nameItalic"><span data-i18n="italic"></span></label></div>
-    </div>
-    <div class="pair">
-      <label><span class="label" data-i18n="dateSize"></span><input type="range" id="dateSize" min="36" max="70" step="2"></label>
-      <label><span class="label" data-i18n="align"></span><select id="align"><option value="left" data-i18n="align_left"></option><option value="center" data-i18n="align_center"></option><option value="right" data-i18n="align_right"></option></select></label>
-      <label><span class="label" data-i18n="frame"></span><select id="frame"></select></label>
-      <label><span class="label" data-i18n="qrShape"></span><select id="qrShape"><option value="square" data-i18n="qrShape_square"></option><option value="rounded" data-i18n="qrShape_rounded"></option><option value="dots" data-i18n="qrShape_dots"></option></select></label>
-    </div>
-    <div class="colors"><label><span class="label" data-i18n="paperColor"></span><input type="color" id="paper"></label><label><span class="label" data-i18n="textColor"></span><input type="color" id="ink"></label><label><span class="label" data-i18n="qrColor"></span><input type="color" id="qrColor"></label><label><span class="label" data-i18n="accentColor"></span><input type="color" id="accent"></label></div>
+    </fieldset>
+    <fieldset class="part"><legend data-i18n="partDate"></legend>
+      <div class="row3"><label><span class="label" data-i18n="font"></span><select id="dateFont"><option value="cormorant">Cormorant Garamond</option><option value="playfair">Playfair Display</option><option value="cinzel">Cinzel</option><option value="marcellus">Marcellus</option><option value="oswald">Oswald</option><option value="abril">Abril Fatface</option><option value="montserrat">Montserrat</option><option value="josefin">Josefin Sans</option><option value="pinyon">Pinyon Script</option><option value="vibes">Great Vibes</option><option value="allura">Allura</option><option value="alex">Alex Brush</option><option value="parisienne">Parisienne</option><option value="dancing">Dancing Script</option></select></label><label><span class="label" data-i18n="size"></span><input type="range" id="dateSize" min="36" max="70" step="2"></label><label><span class="label" data-i18n="color"></span><input type="color" id="dateColor"></label></div>
+      <div class="checks"><label class="check"><input type="checkbox" id="dateBold"><span data-i18n="bold"></span></label><label class="check"><input type="checkbox" id="dateItalic"><span data-i18n="italic"></span></label></div>
+    </fieldset>
+    <fieldset class="part" id="note"><legend data-i18n="partNote"></legend>
+      <label><span class="label" data-i18n="noteKind"></span><select id="noteKind"><option value="explain" data-i18n="noteKind_explain"></option><option value="short" data-i18n="noteKind_short"></option><option value="own" data-i18n="noteKind_own"></option></select></label>
+      <textarea id="noteText" maxlength="220" aria-label="Text"></textarea>
+      <div class="row3"><label><span class="label" data-i18n="font"></span><select id="noteFont"><option value="cormorant">Cormorant Garamond</option><option value="playfair">Playfair Display</option><option value="cinzel">Cinzel</option><option value="marcellus">Marcellus</option><option value="oswald">Oswald</option><option value="abril">Abril Fatface</option><option value="montserrat">Montserrat</option><option value="josefin">Josefin Sans</option><option value="pinyon">Pinyon Script</option><option value="vibes">Great Vibes</option><option value="allura">Allura</option><option value="alex">Alex Brush</option><option value="parisienne">Parisienne</option><option value="dancing">Dancing Script</option></select></label><label><span class="label" data-i18n="size"></span><input type="range" id="noteSize" min="30" max="48" step="2"></label><label><span class="label" data-i18n="color"></span><input type="color" id="noteColor"></label></div>
+      <div class="checks"><label class="check"><input type="checkbox" id="noteBold"><span data-i18n="bold"></span></label><label class="check"><input type="checkbox" id="noteItalic"><span data-i18n="italic"></span></label><label class="check"><input type="checkbox" id="noteCaps"><span data-i18n="caps"></span></label></div>
+    </fieldset>
+    <fieldset class="part"><legend data-i18n="partCard"></legend>
+      <div class="pair"><label><span class="label" data-i18n="align"></span><select id="align"><option value="left" data-i18n="align_left"></option><option value="center" data-i18n="align_center"></option><option value="right" data-i18n="align_right"></option></select></label><label><span class="label" data-i18n="frame"></span><select id="frame"></select></label><label><span class="label" data-i18n="qrShape"></span><select id="qrShape"><option value="square" data-i18n="qrShape_square"></option><option value="rounded" data-i18n="qrShape_rounded"></option><option value="dots" data-i18n="qrShape_dots"></option></select></label></div>
+      <div class="colors"><label><span class="label" data-i18n="paperColor"></span><input type="color" id="paper"></label><label><span class="label" data-i18n="allText"></span><input type="color" id="ink"></label><label><span class="label" data-i18n="qrColor"></span><input type="color" id="qrColor"></label><label><span class="label" data-i18n="accentColor"></span><input type="color" id="accent"></label></div>
+    </fieldset>
   </div></details>
   <p class="error" id="problem" role="alert" hidden></p>
   <canvas id="card" width="1240" height="1748"></canvas>
   <button type="button" class="primary" id="download" data-i18n="card" disabled></button>
+  <button type="button" id="sheet" data-i18n="sheet" disabled></button>
   <button type="button" id="copy" data-i18n="copy" disabled></button>
   <p class="hint" data-i18n="openGuest"></p>
   <a class="url" id="url" target="_blank" rel="noopener"></a>
+  <details class="design invite" id="invitation"><summary data-i18n="invitation"></summary><div class="design-body">
+    <p class="hint" data-i18n="invitationHint"></p>
+    <span class="label" data-i18n="chooseDesign"></span>
+    <button type="button" id="i-same" aria-pressed="true" data-i18n="inviteSame"></button>
+    <div class="categories" id="i-categories"></div>
+    <div class="designs" id="i-designs"></div>
+    <label id="i-layoutField"><span class="label" data-i18n="layout"></span><select id="i-layout"><option value="classic" data-i18n="layout_upright"></option><option value="wide" data-i18n="layout_wide"></option></select></label>
+    <div class="pair"><label><span class="label" data-i18n="inviteForm"></span><select id="inviteForm"><option value="one" data-i18n="form_one"></option><option value="back" data-i18n="form_back"></option><option value="two" data-i18n="form_two"></option><option value="fold" data-i18n="form_fold"></option></select></label><label><span class="label" data-i18n="inviteSize"></span><select id="inviteSize"><option value="A4" data-i18n="size_A4"></option><option value="A5" data-i18n="size_A5"></option><option value="A6" selected data-i18n="size_A6"></option><option value="A7" data-i18n="size_A7"></option></select></label></div>
+    <div class="pair"><label><span class="label" data-i18n="inviteTime"></span><input type="text" id="inviteTime" maxlength="40"></label><label><span class="label" data-i18n="invitePlace"></span><input type="text" id="invitePlace" maxlength="90"></label></div>
+    <label><span class="label" data-i18n="inviteTextLabel"></span><textarea id="inviteText" maxlength="260"></textarea></label>
+    <label><span class="label" data-i18n="inviteReply"></span><input type="text" id="inviteReply" maxlength="80"></label>
+    <label id="i-sayingField"><span class="label" data-i18n="inviteSaying"></span><textarea id="inviteSaying" maxlength="200"></textarea></label>
+    <label class="check" id="i-plainField"><input type="checkbox" id="invitePlain"><span data-i18n="invitePlain"></span></label>
+    <label class="check"><input type="checkbox" id="inviteQr"><span data-i18n="inviteQr"></span></label>
+    <label class="check"><input type="checkbox" id="credit" checked><span data-i18n="credit"></span></label>
+    <div id="i-look"></div>
+    <p class="error" id="i-problem" role="alert" hidden></p>
+    <span class="label" id="i-name1"></span>
+    <canvas id="i-card" width="1240" height="1748"></canvas>
+    <span class="label" id="i-name2"></span>
+    <canvas id="i-card2" width="1240" height="1748"></canvas>
+    <button type="button" class="primary" id="i-download" disabled></button>
+    <button type="button" class="primary" id="i-download2" disabled></button>
+    <button type="button" id="i-sheet" data-i18n="inviteSheet" disabled></button>
+    <p class="hint" id="i-print"></p>
+  </div></details>
 </main>
 </body>
 </html>
