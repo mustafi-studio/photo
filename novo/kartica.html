@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" data-start="de">
+<html lang="de" data-start="de" class="app">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,12 +8,15 @@
 <title>Mustafi Studio</title>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
 <script src="qrcode.js"></script>
 <script type="module" src="card.js"></script>
 </head>
 <body>
 <nav class="langs" aria-label="Language"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="sq">SQ</button><button type="button" data-lang="bs">BS</button></nav>
 <main class="maker">
+  <div class="looks" role="group" aria-labelledby="looksName"><span class="label" id="looksName" data-i18n="look"></span>
+    <button type="button" data-set="light"><span aria-hidden="true">☀</span> <span data-i18n="look_light"></span></button><button type="button" data-set="dark"><span aria-hidden="true">☾</span> <span data-i18n="look_dark"></span></button><button type="button" data-set="system" data-i18n="look_system"></button></div>
   <img class="studio-head" src="studio.png" alt="Mustafi Studio">
   <label><span class="label" data-i18n="linkLabel"></span><input type="text" id="link" autocomplete="off"></label>
   <p class="hint" data-i18n="linkHelp"></p>
