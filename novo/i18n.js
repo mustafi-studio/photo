@@ -80,6 +80,23 @@ const T = {
     install: 'Instaliraj aplikaciju', iosInstall: 'Instalacija na iPhone/iPad: otvorite stranicu u Safariju, dodirnite „Podijeli“, zatim „Dodaj na početni ekran“.',
     branding: 'Koristi se privremeni dizajn. Dodajte u mapu „branding“: {list}', qr: 'QR kod', noPreview: 'Nema pregleda', offline: 'Nema veze sa serverom.',
   },
+  sq: {
+    headline_wedding: 'Dasma jonë përmes syve tuaj', headline_engagement: 'Fejesa jonë përmes syve tuaj', headline_birthday: 'Ditëlindja përmes syve tuaj', headline_other: 'Festa jonë përmes syve tuaj',
+    shareLink: 'Ky është link për ndarje: mysafirët mund të shohin dosjen tuaj. Përdorni “Request files” (Dateien anfordern).', refused: 'pCloud nuk e pranon këtë link (i gabuar, i fshirë ose i skaduar).',
+    customAnlass: 'Festa juaj',
+    design: 'Dizajni i kartës: shkronjat, madhësia, ngjyrat', titleFont: 'Fonti i titullit', titleSize: 'Madhësia e titullit', nameFont: 'Fonti i emrave', nameSize: 'Madhësia e emrave', dateSize: 'Madhësia e datës', paperColor: 'Letra', textColor: 'Teksti', qrColor: 'Kodi QR', instagram: 'Instagram', youtube: 'YouTube', phone: 'Telefoni', openGuest: 'Kjo është ajo që shohin mysafirët pas skanimit (hap faqen e mysafirëve):', chooseDesign: 'Zgjidhni dizajnin', bold: 'E trashë', italic: 'Kursive', align: 'Pozicioni i tekstit', align_left: 'Majtas', align_center: 'Në mes', align_right: 'Djathtas', accentColor: 'Zbukurimi', qrShape: 'Stili i kodit QR', qrShape_square: 'Katrorë', qrShape_rounded: 'Të rrumbullakosur', qrShape_dots: 'Pika', frame: 'Zbukurimi', frame_none: 'Pa zbukurim', frame_line: 'Vijë', frame_double: 'Vijë e dyfishtë', frame_corners: 'Qoshe', frame_bars: 'Shirita', frame_leaves: 'Gjethe', frame_flowers: 'Lule', frame_stars: 'Yje', frame_confetti: 'Konfeti', design_classic: 'Klasik', design_gold: 'I artë', design_rose: 'Rozë', design_sage: 'I gjelbër', design_night: 'Natë', design_modern: 'Modern', design_party: 'Festë', design_vintage: 'Vintage',
+    linkLabel: 'Linku i pCloud për dërgimin e skedarëve', linkHelp: 'pCloud: klikoni me të djathtën mbi dosjen → Request files → kopjoni linkun dhe ngjiteni këtu.', copy: 'Kopjo adresën e faqes së mysafirëve', copied: 'U kopjua', badLink: 'Së pari ngjitni linkun e pCloud', noLink: 'Hapeni këtë faqe përmes kodit QR të ftesës.',
+    send: 'Ngarko tani', private: 'Vetëm {names} dhe fotografi i tyre mund t’i shohin skedarët tuaj.',
+    eventType: 'Lloji i festës', wedding: 'Dasmë', engagement: 'Fejesë', birthday: 'Ditëlindje', other: 'Tjetër', eventNames: 'Emri (ose emrat)', eventDate: 'Data (opsionale)', customHeadline: 'Titulli juaj (opsional)', card: 'Shkarko kartën (PNG)', testCard: 'TEST – MOS E PRINTONI',
+    intro: 'Ndani me ne momentet që keni kapur. Pa aplikacion dhe pa llogari.',
+    name: 'Emri juaj (opsional)', choose: 'Zgjidhni foto dhe video', files: 'Zgjidh nga “Files”',
+    hint: 'Mbajeni këtë faqe të hapur derisa të ngarkohet gjithçka. Disa telefona i zvogëlojnë ose i konvertojnë fotot e zgjedhura nga galeria; “Zgjidh nga Files” e dërgon skedarin siç është.',
+    waiting: 'Në pritje', done: 'U ngarkua', retrying: 'Lidhja u ndërpre – po provohet përsëri…', retry: 'Provo përsëri', remove: 'Hiq',
+    progress: 'U ngarkuan {done} nga {total}', thanksTitle: 'Faleminderit!', thanks: 'Skedarë të mbërritur me siguri: {n}.',
+    more: 'Mund të shtoni të tjerë në çdo kohë.', failedSome: 'Skedarë që nuk u ngarkuan: {n}.',
+    closed: 'Ngarkimi është aktualisht i mbyllur.',
+    e_storage_full: 'Hapësira është plot – ju lutemi njoftoni çiftin', e_generic: 'Ngarkimi dështoi',
+  },
 };
 
 const stored = () => { try { return localStorage.getItem('lang'); } catch { return null; } };
@@ -89,19 +106,20 @@ const detect = () => {
     if (p === 'de') return 'de';
     if (['bs', 'hr', 'sr'].includes(p)) return 'bs';
     if (p === 'en') return 'en';
+    if (p === 'sq') return 'sq';
   }
   return 'de';
 };
 export let lang = T[stored()] ? stored() : detect();
 export const t = (key, vars = {}) => (T[lang][key] ?? T.en[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
-export const locale = () => ({ de: 'de-CH', en: 'en-GB', bs: 'bs-BA' })[lang];
+export const locale = () => ({ de: 'de-CH', en: 'en-GB', bs: 'bs-BA', sq: 'sq-AL' })[lang];
 export const size = (b) => {
   const u = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = b > 0 ? Math.min(u.length - 1, Math.floor(Math.log(b) / Math.log(1024))) : 0;
   return `${(b / 1024 ** i).toLocaleString(locale(), { maximumFractionDigits: i > 1 ? 1 : 0 })} ${u[i]}`;
 };
 
-/** Translates [data-i18n] elements and builds the DE/EN/BS switcher. */
+/** Translates [data-i18n] elements and builds the DE/EN/BS/SQ switcher. */
 export function initI18n(onChange = () => {}) {
   const apply = () => {
     document.documentElement.lang = lang;
