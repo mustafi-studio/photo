@@ -1,7 +1,7 @@
 // Everything that decides how the printed card looks: ready-made designs, fonts, ornaments and the QR code style.
 import { mix, rose, leaf as roseLeaf, bud, twig } from './roses.js';
 import { heart, balloon, gift, cloud, snowflake, cap, cake, rings } from './ornaments.js';
-import { paintInvite, inviteRows, stack } from './invite.js';
+import { paintInvite, paintOwn, inviteRows, stack } from './invite.js';
 import { WW, WH, stubAt, drawTicket, drawEdge, star as fiveStar } from './tickets.js';
 import { PHOTOS, PHOTO_NAMES, cover, surround, loadPhoto, photoImage } from './photos.js';
 
@@ -142,13 +142,15 @@ export function qrColors(dark, paper) {
   return { dark: readable(dark, '#ffffff') ? dark : '#000000', light: '#ffffff' };
 }
 
-export const fontOf = (d, part, px) => `${d[`${part}Italic`] ? 'italic ' : ''}${d[`${part}Bold`] ? '700 ' : ''}${px}px ${FONTS[d[`${part}Font`]] || FONTS.cormorant}`;
+export const asked = {}; // the last font and whose it was, see tap.js
+export const fontOf = (d, part, px) => { asked.part = part; asked.font = `${d[`${part}Italic`] ? 'italic ' : ''}${d[`${part}Bold`] ? '700 ' : ''}${px}px ${FONTS[d[`${part}Font`]] || FONTS.cormorant}`; return asked.font; };
 export const loadFonts = (d, title, names) => Promise.all([
   loadPhoto(d.photo),
   document.fonts.load(fontOf(d, 'title', 80), title), document.fonts.load(fontOf(d, 'date', 54), title), document.fonts.load(fontOf(d, 'note', 40), d.noteText || 'a'), document.fonts.load(fontOf(d, 'name', 140), names || 'A'), document.fonts.load("30px 'Montserrat'", 'Ač'),
 ]);
 
 export function drawQr(c, code, d, x, y, box, r = 0, plain = false) {
+  c.mark?.('code', x, y, x + box, y + box);
   const { dark, light } = qrColors(d.qrColor, d.paper);
   c.fillStyle = light;
   if (plain && light === d.paper) { /* the ticket's own paper is light enough */ } else if (r) { c.beginPath(); c.roundRect(x, y, box, box, r); c.fill(); } else c.fillRect(x, y, box, box);
@@ -555,7 +557,7 @@ export function widePhoto(c, img) {
   }
 }
 
-function paintWide(c, d, { title, names, sub, code, studio, contacts, invite }) {
+function paintWide(c, d, { title, names, sub, code, studio, contacts, invite, own }) {
   const { box, ticket } = PHOTOS[d.photo] || {}, img = photoImage(d.photo), f = FRAMES[d.frame] || FRAMES.none;
   const line = CONTACTS.some((k) => contacts[k]), pass = ticket?.kind === 'pass';
   let col = img && !box ? [165, 945] : [100, 900], qr = [1010, 270, 630], top = 110, end = line ? 1105 : 1150; // the text column, the code and the height for the text
@@ -597,7 +599,7 @@ function paintWide(c, d, { title, names, sub, code, studio, contacts, invite }) 
   }
   // Everything in the text column is a row with a height; the white space left over is shared out between the rows.
   const rows = [], head = ticket ? title.toLocaleUpperCase() : title;
-  const ts = fit(head, Math.min(+d.titleSize, 84), 'title', ticket ? width - 90 : width);
+  const ts = fit(head, Math.min(+d.titleSize, invite ? 130 : 84), 'title', ticket ? width - 90 : width);
   if (pass) rows.push([88, (y) => { c.fillStyle = '#ffffff'; fit(head, ts, 'title', width - 60); c.textAlign = 'center'; c.fillText(head, cx, 137); }]);
   else if (ticket) rows.push([ts * 1.75, (y) => { // a dark ribbon with cut ends
     const h = ts * 1.75, a = col[0] + 6, b = col[1] - 6;
@@ -605,17 +607,21 @@ function paintWide(c, d, { title, names, sub, code, studio, contacts, invite }) 
     fit(head, ts, 'title', width - 90); c.textAlign = 'center'; c.fillStyle = d.paper; c.fillText(head, cx, y + h / 2 + ts * 0.36);
   }]);
   else rows.push([ts, (y) => write(head, ts, 'title', y + ts * 0.82)]);
-  const pair = couple(names), want = Math.min(+d.nameSize, 170);
+  const free = inviteRows(c, { d, soft, cx, w: width }, { own }), add = (row, at = rows.length) => { if (row) rows.splice(at, 0, [row.h(1), (y) => row.draw(y, 1)]); };
+  add(free.top(1), pass ? 1 : 0);
+  const pair = couple(names), want = Math.min(+d.nameSize, invite ? 240 : 170);
   const inWreath = bare && box; // names and date already stand inside the wreath
   const both1 = pair && ticket ? `${pair[0]} MM ${pair[1]}` : names, one = fit(both1, want, 'name');
   if (inWreath) { /* nothing here */ } else if (pair && one < want * 0.72) {
-    const two = Math.min(ticket ? (invite ? 100 : 118) : 170, fit(pair[0], want, 'name'), fit(pair[1], want, 'name'));
+    const two = Math.min(ticket ? (invite ? 100 : 118) : want, fit(pair[0], want, 'name'), fit(pair[1], want, 'name'));
     rows.push([two * 3, (y) => { write(pair[0], two, 'name', y + two * 0.86); c.fillStyle = d.accent; if (ticket) heart(c, cx, y + two * 1.36, two * 0.2, 0); else write('&', two * 0.6, 'name', y + two * 1.56); write(pair[1], two, 'name', y + two * 2.58); }]);
   } else if (pair && ticket) {
     rows.push([one * 1.3, (y) => { c.font = fontOf(d, 'name', one); const a = c.measureText(pair[0]).width, b = c.measureText(pair[1]).width, gap = one * 1.15, x = cx - (a + b + gap) / 2, q = y + one * 0.95;
       write(pair[0], one, 'name', q, x, 'left'); write(pair[1], one, 'name', q, x + a + gap, 'left'); c.fillStyle = d.accent; heart(c, x + a + gap / 2, q - one * 0.3, one * 0.3, 0); }]);
   } else rows.push([one * 1.3, (y) => write(names, one, 'name', y + one * 0.95)]);
-  const ds = Math.min(+d.dateSize, 84);
+  if (own?.mid?.trim() && code && !invite && !ticket && !box) stack([inviteRows(c, { d, soft, cx: qr[0] + qr[2] / 2, w: qr[2] }, { own }).mid(1)], qr[1] + qr[2] + 30, 1090); // under the code
+  else add(free.mid(1));
+  const ds = Math.min(+d.dateSize, invite ? 110 : 84);
   let later = null; // an invitation names the date after its text
   const date = invite ? { push: (row) => { later = row; } } : rows;
   if (inWreath) { /* nothing here */ } else if (sub && ticket) date.push([ds * 1.5, (y) => { // the date between two double lines
@@ -624,17 +630,25 @@ function paintWide(c, d, { title, names, sub, code, studio, contacts, invite }) 
     write(sub, ds, 'date', y + ds * 1.08, cx, 'center', width - 260);
   }]); else if (sub) date.push([ds, (y) => write(sub, ds, 'date', y + ds * 0.8)]);
   if (d.noteText.trim()) {
-    const note = noteLines(c, d, width - 40, invite && ticket ? 130 : 190), step = note.px * 1.4;
+    const note = noteLines(c, d, width - 40, (invite && ticket ? 130 : 190) * (invite ? Math.max(1, d.noteSize / 48) : 1)), step = note.px * 1.4;
     rows.push([note.px + step * (note.lines.length - 1), (y) => { note.lines.forEach((l, n) => { c.font = fontOf(d, 'note', note.px); c.fillStyle = d.noteColor; c.textAlign = 'left'; let x = cx - note.measure(l) / 2; const q = y + note.px * 0.85 + n * step;
       if (!note.gap) { if (soft) halo(c, d.paper, () => c.fillText(l, x, q)); c.fillText(l, x, q); } else for (const ch of l) { c.fillText(ch, x, q); x += c.measureText(ch).width + note.gap; } }); }]);
   }
   if (later) rows.push(later);
   if (invite && !invite.front && !(bare && ticket)) for (const x of inviteRows(c, { d, soft, cx, w: width }, { invite }).details(0.92)) rows.push([x.h(1), (y) => x.draw(y, 1)]);
+  add(free.low(1));
   if (studio.width) {
     const h = invite ? 110 : ticket ? 135 : 165, w = (studio.width / studio.height) * h;
     rows.push([h + 16, (y) => { if (isDark(d.paper) || (img && d.photo === 'own')) { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(cx - w / 2 - 22, y - 2, w + 44, h + 20, 22); c.fill(); } c.drawImage(studio, cx - w / 2, y + 8, w, h); }]);
   }
   if (line && ticket) rows.push([34, (y) => { c.fillStyle = c.strokeStyle = d.ink; drawContacts(c, contacts, y + 26, 8, width, col[0]); }]);
+  if (invite || own) { // large letters chosen by hand: everything becomes smaller together until it fits
+    const fixed = pass ? rows[0][0] : 0, need = rows.reduce((n, [h]) => n + h, 0) - fixed, room = end - top - fixed - 12 * (rows.length - 1);
+    if (need > room) for (const row of pass ? rows.slice(1) : rows) {
+      const [h, draw] = row, s = room / need;
+      row[0] = h * s; row[1] = (y) => { c.save(); c.translate(cx * (1 - s), y); c.scale(s, s); draw(0); c.restore(); };
+    }
+  }
   const gap = Math.max(12, (end - top - rows.reduce((n, [h]) => n + h, 0)) / Math.max(1, rows.length - 1)), g = Math.min(gap, 92);
   let y = pass ? top : top + Math.max(0, (end - top - rows.reduce((n, [h]) => n + h, 0) - g * (rows.length - 1)) / 2);
   for (const [h, draw] of rows) { draw(y); y += h + g; }
@@ -646,7 +660,7 @@ function paintWide(c, d, { title, names, sub, code, studio, contacts, invite }) 
 
 export function paint(c, design, content) {
   const d = resolve(design);
-  if (isWide(d)) paintWide(c, d, { contacts: {}, ...content }); else if (content.invite) paintInvite(c, d, { contacts: {}, ...content, f: FRAMES[d.frame] || FRAMES.none }); else paintUpright(c, d, content);
+  if (isWide(d)) paintWide(c, d, { contacts: {}, ...content }); else if (content.invite) paintInvite(c, d, { contacts: {}, ...content, f: FRAMES[d.frame] || FRAMES.none }); else if (content.own) paintOwn(c, d, { contacts: {}, ...content, f: FRAMES[d.frame] || FRAMES.none, withNote: d.layout === 'text' && !PHOTOS[d.photo]?.box && !!d.noteText.trim() }); else paintUpright(c, d, content);
 }
 export function calmStrip(c, d) { // under the contacts
   const g = c.createLinearGradient(0, 1600, 0, 1652);

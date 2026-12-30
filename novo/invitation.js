@@ -1,9 +1,12 @@
 // The optional invitation at the end of the card page: its own design, texts, preview and download.
 import { t } from './i18n.js';
-import { CATEGORIES, DESIGNS, cardSize, isWide, loadFonts, paint, resolve } from './design.js';
+import { CATEGORIES, DESIGNS, cardSize, fontOf, isWide, loadFonts, paint, resolve } from './design.js';
 import { PHOTOS } from './photos.js';
 import { paintSide, sideCount, sideSize } from './sides.js';
 import { layoutFor, printPdf } from './sheet.js';
+import { OWN, withOwn } from './invite.js';
+import { FREE, copyPart, textPart } from './parts.js';
+import { adders, tappable } from './tap.js';
 
 const $ = (id) => document.getElementById(id);
 let studio, last;
@@ -13,24 +16,26 @@ let edited = false; // its text was written by hand
 let edited2 = false; // and the one inside the folded card
 let job; // what is shown now, to paint it again in print size
 let seq = 0;
-const FIELDS = () => Object.keys(resolve({})).filter((id) => $(`i-${id}`) && id !== 'layout');
+let taps, offer;
+const spots = [[], []]; // where the texts stand on both sides
+const FIELDS = () => Object.keys(withOwn(resolve({}))).filter((id) => $(`i-${id}`) && id !== 'layout');
 
 export function initInvitation(logo, save) {
   studio = logo;
-  // The same settings as for the card, once more for the invitation.
-  const look = document.querySelector('details.design').cloneNode(true);
-  for (const id of ['noteKind', 'noteText']) (look.querySelector(`#${id}`).closest('label') || look.querySelector(`#${id}`)).remove();
-  for (const el of look.querySelectorAll('[id]')) el.id = `i-${el.id}`;
-  look.querySelector('#i-note').hidden = false;
-  $('i-look').replaceWith(look);
+  $('i-look').replaceWith(settings());
   for (const id of FIELDS()) $(`i-${id}`).addEventListener('input', () => {
     const el = $(`i-${id}`), value = el.type === 'checkbox' ? el.checked : el.value;
-    if (id === 'ink') { const d = design(); for (const part of ['titleColor', 'nameColor', 'dateColor', 'noteColor']) if (d[part] === d.ink) changes[part] = value; }
+    if (id === 'ink') { const d = design(); for (const part of ['titleColor', 'nameColor', 'dateColor', 'noteColor', ...Object.keys(OWN).map((p) => `${p}Color`).filter((p) => p in changes)]) if (d[part] === d.ink) changes[part] = value; }
     changes[id] = value; show();
   });
   $('inviteText').addEventListener('input', () => { edited = true; });
   $('inviteSaying').addEventListener('input', () => { edited2 = true; });
-  for (const id of ['inviteForm', 'inviteSize', 'inviteSaying', 'invitePlain', 'inviteText', 'inviteTime', 'invitePlace', 'inviteReply', 'inviteQr', 'credit', 'i-layout']) $(id).addEventListener('input', show);
+  for (const id of ['inviteForm', 'inviteSize', 'inviteSaying', 'invitePlain', 'inviteTop', 'inviteMid', 'inviteLow', 'inviteContacts', 'inviteNames', 'inviteDate', 'inviteText', 'inviteTime', 'invitePlace', 'inviteReply', 'inviteQr', 'credit', 'i-layout']) $(id).addEventListener('input', show);
+  taps = ['i-card', 'i-card2'].map((id, side) => tappable($(id), {
+    found: () => spots[side], prefix: 'i-', texts: Object.fromEntries(Object.entries(TEXTS).map(([part, [label, field]]) => [part, [label, field === 'headline' ? 'i-headline' : field]])),
+    shown: (part) => ({ title: job.title, name: job.names, date: last.date })[part] || '', jump: { code: 'link', logo: 'credit', contacts: 'inviteContacts' },
+  }));
+  offer = adders($('i-tapHint'), [...FREE, 'time', 'place', 'reply'].map((part) => [part, TEXTS[part][0]]), (part) => taps[0].edit(part));
   $('i-same').addEventListener('click', () => choose(''));
   for (const category of Object.keys(CATEGORIES)) {
     const b = Object.assign(document.createElement('button'), { type: 'button' });
@@ -54,7 +59,26 @@ export function initInvitation(logo, save) {
   });
 }
 
-const design = () => ({ ...resolve(chosen ? DESIGNS[chosen] : { ...last.design, headline: '' }), ...changes });
+// The settings of the card once more, and every text of the invitation together with its own font, size and colour.
+const TEXTS = {
+  top: ['freeTop', 'inviteTop', 120], title: ['partTitle', 'headline', 60], name: ['partName', 'inviteNames', 60], mid: ['freeNames', 'inviteMid', 120], note: ['inviteTextLabel', 'inviteText', 260, true],
+  date: ['partDate', 'inviteDate', 60], time: ['inviteTime', 'inviteTime', 40], place: ['invitePlace', 'invitePlace', 90], reply: ['inviteReply', 'inviteReply', 80], low: ['freeLow', 'inviteLow', 120], saying: ['inviteSaying', 'inviteSaying', 200, true],
+};
+const SIZES = { title: [30, 170], name: [50, 260], date: [24, 110], time: [20, 110], place: [20, 110] };
+function settings() {
+  const look = document.querySelector('details.design').cloneNode(true), parts = [...look.querySelectorAll('.part')], last = parts.at(-1), body = last.parentNode;
+  const from = { title: parts[0], name: parts[1], date: parts[2], note: look.querySelector('#note') };
+  const old = { ...from, ...Object.fromEntries(Object.entries(OWN).map(([part, [source]]) => [part, copyPart(from[source], source, part)])) };
+  const texts = Object.entries(TEXTS).map(([part, [label, id, most, long]]) => textPart(old[part], { part, id, label, most, long, sizes: SIZES[part] || [20, 90] }, 'invite'));
+  texts.at(-1).id = 'sayingField';
+  body.replaceChildren(...texts, last);
+  look.className = 'design texts'; look.open = true;
+  look.querySelector('summary').dataset.i18n = 'inviteTexts';
+  for (const el of look.querySelectorAll('[id]')) if (!el.id.startsWith('invite')) el.id = `i-${el.id}`;
+  return look;
+}
+
+const design = () => withOwn({ ...resolve(chosen ? DESIGNS[chosen] : { ...last.design, headline: '' }), ...changes });
 
 function choose(id) {
   chosen = id; changes = changes.headline ? { headline: changes.headline } : {};
@@ -102,7 +126,9 @@ export function drawInvitation(card) { last = card; show(); }
 
 async function show() {
   if (!last || !$('invitation').open) return;
-  const n = ++seq, { names, sub, type, ready, url, contacts } = last;
+  const n = ++seq, { type, custom, url, contacts } = last;
+  const names = $('inviteNames').value.trim() || last.names, sub = [type === 'other' && custom, $('inviteDate').value.trim() || last.date].filter(Boolean).join(' · '), ready = names && (type !== 'other' || custom);
+  $('inviteNames').placeholder = last.names; $('inviteDate').placeholder = last.date; $('i-headline').placeholder = t(`inv_title_${type}`);
   if (!edited) $('inviteText').value = t(`inv_text_${type}`);
   if (!edited2) $('inviteSaying').value = t('inviteSayingText');
   const d = { ...design(), layout: $('i-layout').value, noteText: $('inviteText').value };
@@ -116,18 +142,22 @@ async function show() {
   $('i-sayingField').hidden = form !== 'fold'; $('i-plainField').hidden = !more;
   $('i-download').disabled = $('i-download2').disabled = $('i-sheet').disabled = !!problem;
   const title = (d.headline || '').trim() || t(`inv_title_${type}`), invite = { time: $('inviteTime').value.trim(), place: $('invitePlace').value.trim(), reply: $('inviteReply').value.trim() };
-  await Promise.all([loadFonts(d, title + sub + Object.values(invite).join(''), names), studio.decode()]).catch(() => {});
+  const own = { top: $('inviteTop').value, mid: $('inviteMid').value, low: $('inviteLow').value };
+  await Promise.all([loadFonts(d, title + sub, names), ...Object.keys(OWN).map((part) => document.fonts.load(fontOf(d, part, 40), invite[part] || own[part] || (part === 'saying' && $('inviteSaying').value) || 'a')), studio.decode()]).catch(() => {});
   if (n !== seq) return;
   const credit = $('credit').checked;
-  job = { d, form, size, title, names, sub, invite, saying: $('inviteSaying').value, plain: $('invitePlain').checked, code: withQr && url ? window.QRCode.create(url, { errorCorrectionLevel: 'M' }) : null, studio: credit ? studio : {}, contacts: credit ? contacts : {} };
+  job = { d, form, size, title, names, sub, invite, saying: $('inviteSaying').value, plain: $('invitePlain').checked, code: withQr && url ? window.QRCode.create(url, { errorCorrectionLevel: 'M' }) : null, studio: credit ? studio : {}, contacts: $('inviteContacts').checked ? contacts : {}, own };
   const [w, h] = sideSize(d, form);
   [$('i-card'), $('i-card2')].forEach((canvas, side) => {
     canvas.hidden = side >= sideCount(form);
     if (canvas.hidden) return;
     [canvas.width, canvas.height] = [w, h];
     canvas.classList.toggle('wide', w > h);
-    paintSide(canvas, 1, job, side, true);
+    spots[side].length = 0;
+    paintSide(canvas, 1, job, side, true, spots[side]);
+    taps[side].moved();
   });
+  offer((part) => !!(own[part] ?? invite[part]).trim());
   const sides = form === 'fold' ? ['side_outside', 'side_inside'] : ['side_front', 'side_back'];
   $('i-name1').hidden = $('i-name2').hidden = $('i-download2').hidden = !more;
   $('i-name1').textContent = t(sides[0]); $('i-name2').textContent = t(sides[1]);

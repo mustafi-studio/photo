@@ -1,10 +1,13 @@
 // Builds the guest page address and a printable card with its QR code. Nothing is sent anywhere.
 import { initI18n, t } from './i18n.js';
 import { linkCode, isShareLink } from './common.js';
-import { CATEGORIES, DESIGNS, FRAME_NAMES, CONTACTS, cardSize, contact, encodeDesign, isWide, loadFonts, paint, resolve } from './design.js';
+import { CATEGORIES, DESIGNS, FRAME_NAMES, CONTACTS, cardSize, contact, encodeDesign, fontOf, isWide, loadFonts, paint, resolve } from './design.js';
 import { PHOTOS, PHOTO_NAMES, setOwnPhoto } from './photos.js';
 import { sheetPdf } from './sheet.js';
 import { drawInvitation, initInvitation } from './invitation.js';
+import { withOwn } from './invite.js';
+import { FREE, copyPart, styleKeys, textPart } from './parts.js';
+import { adders, tappable, watch } from './tap.js';
 
 const $ = (id) => document.getElementById(id);
 const studio = new Image();
@@ -64,6 +67,9 @@ async function draw() {
   $('note').hidden = !ticket && $('layout').value !== 'wide' && (boxed || $('layout').value !== 'text');
   $('veilField').hidden = ticket || $('photo').value === 'none';
   const d = readDesign();
+  const own = Object.fromEntries(FREE.map((part) => [part, $(`${part}Text`).value]));
+  const styled = withOwn({ ...d, ...style });
+  for (const key of styleKeys) { const el = $(key); if (el.type === 'checkbox') el.checked = styled[key]; else if (el !== document.activeElement) el.value = styled[key]; }
   const contacts = Object.fromEntries(CONTACTS.map((k) => [k, contact(k, $(k).value)]));
   url = '';
   if (code && accepted && names && (type !== 'other' || custom)) {
@@ -78,14 +84,18 @@ async function draw() {
   $('url').textContent = url;
   if (url) $('url').href = url; else $('url').removeAttribute('href');
   const title = d.headline.trim() || t(`headline_${type}`);
-  await Promise.all([loadFonts(d, title + sub, names), studio.decode()]).catch(() => {});
+  await Promise.all([loadFonts(d, title + sub, names), ...FREE.map((part) => document.fonts.load(fontOf(styled, part, 40), own[part] || 'a')), studio.decode()]).catch(() => {});
   if (seq !== drawing) return;
   [$('card').width, $('card').height] = cardSize(d);
   $('card').classList.toggle('wide', isWide(d));
   const c = $('card').getContext('2d');
   const qr = url ? window.QRCode.create(url, { errorCorrectionLevel: 'M' }) : null;
-  paint(c, d, { title, names, sub, code: qr, studio, contacts });
-  drawInvitation({ design: d, names, sub, type, ready: !!names && (type !== 'other' || !!custom), url, contacts });
+  const logo = $('logo').checked, changed = !logo || Object.values(own).some((v) => v.trim());
+  spots.length = 0;
+  paint(c, styled, { title, names, sub, code: qr, studio: logo ? studio : {}, contacts, ...(changed && { own }) });
+  tap.moved();
+  offer((part) => !!own[part].trim());
+  drawInvitation({ design: { ...d, ...style }, names, date, type, custom, url, contacts });
   if (location.protocol !== 'https:') { c.fillStyle = '#c00'; c.textAlign = 'center'; c.font = '60px serif'; c.fillText(t('testCard'), $('card').width / 2, 80); }
 }
 
@@ -106,6 +116,29 @@ $('ink').addEventListener('input', () => {
 $('noteText').addEventListener('input', () => { $('noteKind').value = 'own'; });
 $('noteKind').addEventListener('input', () => { if ($('noteKind').value !== 'own') $('noteCaps').checked = $('noteKind').value === 'short'; });
 for (const id of FIELDS) $(id).addEventListener('input', () => { saveDesign(); draw(); });
+
+// Free texts on the card with their own font, size and colour; they are printed only and do not make the code longer.
+let style = {};
+const note = document.getElementById('note'), LABELS = { top: 'freeTop', mid: 'freeCode', low: 'freeLow' };
+$('free').replaceWith(...FREE.map((part) => textPart(copyPart(note, 'note', part), { part, id: `${part}Text`, label: LABELS[part], most: 120, sizes: [20, 90] })));
+let kept = {};
+try { kept = JSON.parse(localStorage.getItem('own')) || {}; } catch { /* private mode or damaged */ }
+for (const part of FREE) $(`${part}Text`).value = kept[part] || '';
+for (const key of styleKeys) if (kept.style && key in kept.style) style[key] = kept.style[key];
+$('logo').checked = kept.logo !== false;
+const keep = () => { try { localStorage.setItem('own', JSON.stringify({ ...Object.fromEntries(FREE.map((part) => [part, $(`${part}Text`).value])), style, logo: $('logo').checked })); } catch { /* private mode */ } draw(); };
+for (const id of [...FREE.map((part) => `${part}Text`), 'logo']) $(id).addEventListener('input', keep);
+for (const key of styleKeys) $(key).addEventListener('input', () => { style[key] = $(key).type === 'checkbox' ? $(key).checked : $(key).value; keep(); });
+
+// A tap on a text of the card opens its settings right there.
+const spots = [];
+watch($('card').getContext('2d'), spots, studio);
+const tap = tappable($('card'), {
+  found: () => spots, shown: (part) => (part === 'title' ? t(`headline_${$('type').value}`) : ''),
+  texts: { title: ['partTitle', 'headline'], name: ['partName', 'names'], date: ['partDate', 'date'], note: ['partNote', 'noteText'], ...Object.fromEntries(FREE.map((part) => [part, [LABELS[part], `${part}Text`]])) },
+  jump: { code: 'link', logo: 'logo', contacts: 'instagram' },
+});
+const offer = adders($('tapHint'), FREE.map((part) => [part, LABELS[part]]), tap.edit);
 
 initInvitation(studio, save); // before the texts are translated
 
@@ -141,7 +174,7 @@ function picture(id) {
   label.dataset.i18n = `design_${id}`;
   label.textContent = t(`design_${id}`);
   button.append(small, label);
-  button.addEventListener('click', () => { showDesign({ ...d, ...Object.fromEntries(KEEP.map((k) => [k, $(k).value])) }); $('noteCaps').checked = $('noteKind').value === 'short'; ink = $('ink').value; before = $('photo').value; saveDesign(); draw(); });
+  button.addEventListener('click', () => { showDesign({ ...d, ...Object.fromEntries(KEEP.map((k) => [k, $(k).value])) }); $('noteCaps').checked = $('noteKind').value === 'short'; ink = $('ink').value; before = $('photo').value; style = {}; saveDesign(); keep(); });
   Promise.all([loadFonts(resolve(d), 'Mustafi Studio', 'Ana & Adi'), studio.decode()]).catch(() => {}).then(() => {
     const c = small.getContext('2d');
     c.scale(0.25, 0.25);

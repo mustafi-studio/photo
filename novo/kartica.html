@@ -55,6 +55,8 @@
       <div class="row3"><label><span class="label" data-i18n="font"></span><select id="noteFont"><option value="cormorant">Cormorant Garamond</option><option value="playfair">Playfair Display</option><option value="cinzel">Cinzel</option><option value="marcellus">Marcellus</option><option value="oswald">Oswald</option><option value="abril">Abril Fatface</option><option value="montserrat">Montserrat</option><option value="josefin">Josefin Sans</option><option value="pinyon">Pinyon Script</option><option value="vibes">Great Vibes</option><option value="allura">Allura</option><option value="alex">Alex Brush</option><option value="parisienne">Parisienne</option><option value="dancing">Dancing Script</option></select></label><label><span class="label" data-i18n="size"></span><input type="range" id="noteSize" min="30" max="48" step="2"></label><label><span class="label" data-i18n="color"></span><input type="color" id="noteColor"></label></div>
       <div class="checks"><label class="check"><input type="checkbox" id="noteBold"><span data-i18n="bold"></span></label><label class="check"><input type="checkbox" id="noteItalic"><span data-i18n="italic"></span></label><label class="check"><input type="checkbox" id="noteCaps"><span data-i18n="caps"></span></label></div>
     </fieldset>
+    <div id="free"></div>
+    <label class="check"><input type="checkbox" id="logo" checked><span data-i18n="credit"></span></label>
     <fieldset class="part"><legend data-i18n="partCard"></legend>
       <div class="pair"><label><span class="label" data-i18n="align"></span><select id="align"><option value="left" data-i18n="align_left"></option><option value="center" data-i18n="align_center"></option><option value="right" data-i18n="align_right"></option></select></label><label><span class="label" data-i18n="frame"></span><select id="frame"></select></label><label><span class="label" data-i18n="qrShape"></span><select id="qrShape"><option value="square" data-i18n="qrShape_square"></option><option value="rounded" data-i18n="qrShape_rounded"></option><option value="dots" data-i18n="qrShape_dots"></option></select></label></div>
       <div class="colors"><label><span class="label" data-i18n="paperColor"></span><input type="color" id="paper"></label><label><span class="label" data-i18n="allText"></span><input type="color" id="ink"></label><label><span class="label" data-i18n="qrColor"></span><input type="color" id="qrColor"></label><label><span class="label" data-i18n="accentColor"></span><input type="color" id="accent"></label></div>
@@ -62,6 +64,7 @@
   </div></details>
   <p class="error" id="problem" role="alert" hidden></p>
   <canvas id="card" width="1240" height="1748"></canvas>
+  <p class="hint" id="tapHint" data-i18n="tapHint"></p>
   <button type="button" class="primary" id="download" data-i18n="card" disabled></button>
   <button type="button" id="sheet" data-i18n="sheet" disabled></button>
   <button type="button" id="copy" data-i18n="copy" disabled></button>
@@ -75,19 +78,17 @@
     <div class="designs" id="i-designs"></div>
     <label id="i-layoutField"><span class="label" data-i18n="layout"></span><select id="i-layout"><option value="classic" data-i18n="layout_upright"></option><option value="wide" data-i18n="layout_wide"></option></select></label>
     <div class="pair"><label><span class="label" data-i18n="inviteForm"></span><select id="inviteForm"><option value="one" data-i18n="form_one"></option><option value="back" data-i18n="form_back"></option><option value="two" data-i18n="form_two"></option><option value="fold" data-i18n="form_fold"></option></select></label><label><span class="label" data-i18n="inviteSize"></span><select id="inviteSize"><option value="A4" data-i18n="size_A4"></option><option value="A5" data-i18n="size_A5"></option><option value="A6" selected data-i18n="size_A6"></option><option value="A7" data-i18n="size_A7"></option></select></label></div>
-    <div class="pair"><label><span class="label" data-i18n="inviteTime"></span><input type="text" id="inviteTime" maxlength="40"></label><label><span class="label" data-i18n="invitePlace"></span><input type="text" id="invitePlace" maxlength="90"></label></div>
-    <label><span class="label" data-i18n="inviteTextLabel"></span><textarea id="inviteText" maxlength="260"></textarea></label>
-    <label><span class="label" data-i18n="inviteReply"></span><input type="text" id="inviteReply" maxlength="80"></label>
-    <label id="i-sayingField"><span class="label" data-i18n="inviteSaying"></span><textarea id="inviteSaying" maxlength="200"></textarea></label>
+    <div id="i-look"></div>
     <label class="check" id="i-plainField"><input type="checkbox" id="invitePlain"><span data-i18n="invitePlain"></span></label>
     <label class="check"><input type="checkbox" id="inviteQr"><span data-i18n="inviteQr"></span></label>
     <label class="check"><input type="checkbox" id="credit" checked><span data-i18n="credit"></span></label>
-    <div id="i-look"></div>
+    <label class="check"><input type="checkbox" id="inviteContacts" checked><span data-i18n="showContacts"></span></label>
     <p class="error" id="i-problem" role="alert" hidden></p>
     <span class="label" id="i-name1"></span>
     <canvas id="i-card" width="1240" height="1748"></canvas>
     <span class="label" id="i-name2"></span>
     <canvas id="i-card2" width="1240" height="1748"></canvas>
+    <p class="hint" id="i-tapHint" data-i18n="tapHint"></p>
     <button type="button" class="primary" id="i-download" disabled></button>
     <button type="button" class="primary" id="i-download2" disabled></button>
     <button type="button" id="i-sheet" data-i18n="inviteSheet" disabled></button>

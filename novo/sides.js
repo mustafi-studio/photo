@@ -3,21 +3,26 @@ import { FRAMES, cardSize, drawContacts, ground, calmStrip, isDark, isWide, pain
 import { PHOTOS, cover, photoImage, surround } from './photos.js';
 import { drawTicket } from './tickets.js';
 import { inviteRows, stack } from './invite.js';
+import { watch } from './tap.js';
 
 export const sideCount = (form) => (form === 'one' ? 1 : 2);
 /** An opened card is twice as wide; a wide card is folded at its upper edge and so twice as high. */
 export const sideSize = (d, form) => { const [w, h] = cardSize(d); return form !== 'fold' ? [w, h] : isWide(d) ? [w, h * 2] : [w * 2, h]; };
 
 /** Paints side `n` of the invitation at scale `k`; `guide` shows where it is folded. */
-export function paintSide(canvas, k, job, n, guide) {
+export function paintSide(canvas, k, job, n, guide, found) {
   const c = canvas.getContext('2d'), { d, form } = job, [w, h] = cardSize(d), wide = isWide(d);
   const page = (x, y, turned, draw) => {
     const sheet = Object.assign(document.createElement('canvas'), { width: Math.round(w * k), height: Math.round(h * k) }), p = sheet.getContext('2d');
-    p.scale(k, k); draw(p);
+    p.scale(k, k);
+    const seen = [];
+    if (found) watch(p, seen, job.studio);
+    draw(p);
+    for (const { part, box: [a, b, e, f] } of seen) found.push({ part, box: turned ? [x + w - e, y + h - f, x + w - a, y + h - b] : [x + a, y + b, x + e, y + f] });
     c.save(); c.translate(x * k, y * k); if (turned) { c.translate(w * k, h * k); c.rotate(Math.PI); } c.drawImage(sheet, 0, 0, w * k, h * k); c.restore();
     sheet.width = 0; // frees the memory at once
   };
-  const front = (p) => paint(p, { ...d, noteText: '' }, { ...job, code: null, studio: {}, contacts: {}, invite: { front: true, ...(PHOTOS[d.photo].ticket && { time: job.invite.time, place: job.invite.place }) } });
+  const front = (p) => paint(p, { ...d, noteText: '' }, { ...job, code: null, studio: {}, contacts: {}, own: { ...job.own, low: '' }, invite: { front: true, ...(PHOTOS[d.photo].ticket && { time: job.invite.time, place: job.invite.place }) } });
   const whole = (p) => paint(p, d, job);
   if (form === 'one') { page(0, 0, false, whole); return; }
   if (form === 'back') { page(0, 0, false, n ? (p) => panel(p, job, 'back') : (p) => paint(p, d, { ...job, studio: {}, contacts: {} })); return; }
@@ -51,7 +56,7 @@ function paper(c, d, f, line, plain) {
 }
 
 function panel(c, job, part) {
-  const { d, names, sub, invite, code, studio, contacts, saying, plain } = job, [w, h] = cardSize(d), wide = isWide(d), { box, ticket } = PHOTOS[d.photo];
+  const { d, names, sub, invite, code, studio, contacts, saying, plain, own } = job, [w, h] = cardSize(d), wide = isWide(d), { box, ticket } = PHOTOS[d.photo];
   const f = FRAMES[d.frame] || FRAMES.none, img = plain ? null : photoImage(d.photo), foot = part === 'back' || part === 'text';
   const line = foot && Object.values(contacts).some(Boolean);
   paper(c, d, f, line, plain);
@@ -72,9 +77,9 @@ function panel(c, job, part) {
   if (part === 'back') return;
   const top = ticket ? 150 : wide ? 150 : !plain && (f.topH || img) && !box ? 215 : 150, room = wide ? (ticket ? 1300 : 1120) : img && !box ? 800 : !plain && f.topH ? 820 : 940;
   const aside = wide && code && part === 'text'; // on a wide card the code stands beside the text
-  const rows = (cx, width, text) => inviteRows(c, { d: { ...d, noteText: text }, soft: !!img || !!ticket?.art, cx, w: width }, { names, sub, invite, code });
-  const r = aside ? rows(w / 2 - 230, 760, d.noteText) : rows(w / 2, room, part === 'saying' ? saying : d.noteText);
-  if (part === 'saying') { stack([r.text(1.5), saying.trim() && r.divider(), r.code(wide ? 430 : 460)], top, end, 90); return; }
-  stack([r.text(1.4), r.divider(), r.date(1.25), ...r.details(1.15), part === 'text' && !wide && r.code(400)], top, end, 80);
+  const rows = (cx, width, text) => inviteRows(c, { d: { ...d, noteText: text }, soft: !!img || !!ticket?.art, cx, w: width }, { names, sub, invite, code, saying, own });
+  const r = aside ? rows(w / 2 - 230, 760, d.noteText) : rows(w / 2, room, d.noteText);
+  if (part === 'saying') { stack([r.saying(1.5), saying.trim() && r.divider(), r.code(wide ? 430 : 460)], top, end, 90); return; }
+  stack([r.text(1.4), r.divider(), r.date(1.25), ...r.details(1.15), part === 'text' && !wide && r.code(400), r.low(1.15)], top, end, 80);
   if (aside) stack([rows(w / 2 + 400, 420, '').code(420)], top, end);
 }
