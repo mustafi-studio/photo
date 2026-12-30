@@ -202,8 +202,8 @@ h1 { text-transform: uppercase; letter-spacing: .1em; font-size: clamp(1.4rem, 5
 .app[data-look=dark] { --paper: #151413; --ink: #f1ede6; --muted: #aaa49a; --line: #3a3733; color-scheme: dark; }
 @media (prefers-color-scheme: dark) { .app:not([data-look=light]) { --paper: #151413; --ink: #f1ede6; --muted: #aaa49a; --line: #3a3733; color-scheme: dark; } }
 .app, .app .url { background: var(--paper); color: var(--ink); }
-.looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
-.looks .label { grid-column: 1 / -1; text-align: center; }
-.looks button { padding: .4rem; letter-spacing: 0; }
+.looks { display: flex; justify-content: center; gap: .3rem; }
+.looks .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* read aloud only */
+.looks button { min-height: 32px; padding: .1rem .7rem; font-size: .85rem; letter-spacing: 0; gap: .3rem; }
 .looks button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .app textarea { background: var(--paper); }
