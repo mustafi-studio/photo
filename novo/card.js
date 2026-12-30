@@ -67,7 +67,7 @@ async function draw() {
   const contacts = Object.fromEntries(CONTACTS.map((k) => [k, contact(k, $(k).value)]));
   url = '';
   if (code && accepted && names && (type !== 'other' || custom)) {
-    const u = new URL('./', location.href);
+    const u = new URL('./', document.baseURI);
     u.search = new URLSearchParams({ k: code, n: names, t: type, e: '1', ...(custom && { a: custom }), ...(date && { d: date }) });
     // What guests see in the same design; left out where nothing was changed, so the code stays easy to scan.
     const extra = { s: encodeDesign(d).replace(/^0$/, ''), h: d.headline.trim(), i: contacts.instagram, y: contacts.youtube, p: contacts.phone };
