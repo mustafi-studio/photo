@@ -693,7 +693,7 @@ export function ground(c, d, f, img, line) {
 const PX_MM = 1240 / 105; // the card is 105 mm wide
 /** The main code never gets finer than this many pixels a module (0.34 mm at A6): a larger logo stops there. */
 export const finest = (code) => (code ? 4 * (code.modules.size + 8) : 0);
-// Ticked contacts get their own small code above their name; the others stay plain text in their place.
+// A contact chosen as a code gets its own small one above its name or sign; the others stay plain text in their place.
 const SOCIAL_BASE = 1672, SOCIAL_SIZE = 222;
 export const SOCIAL_TOP = SOCIAL_BASE - 40 - SOCIAL_SIZE; // the baseline of the names, the codes above
 export function drawSocial(c, d, contacts, codes, left, width, base = SOCIAL_BASE, size = SOCIAL_SIZE) {
@@ -704,10 +704,10 @@ export function drawSocial(c, d, contacts, codes, left, width, base = SOCIAL_BAS
     const mid = left + slot * (n + 0.5);
     let px = 30;
     do { c.font = `${px}px 'Montserrat', sans-serif`; px -= 1; } while (c.measureText(contacts[kind]).width > slot - 60 && px > 12);
-    const x = mid - (46 + c.measureText(contacts[kind]).width) / 2;
+    const bare = codes[kind]?.bare, x = mid - (bare ? 17 : (46 + c.measureText(contacts[kind]).width) / 2);
     c.fillStyle = c.strokeStyle = d.ink;
-    icon(c, kind, x, base - 10, 34);
-    c.fillText(contacts[kind], x + 46, base);
+    icon(c, kind, x, base - 10, 34); // a code without its name keeps the little sign, so that guests know which is which
+    if (!bare) c.fillText(contacts[kind], x + 46, base);
     if (!codes[kind]) return;
     c.mark = undefined; // a tap here leads to the contacts, not to the link of the guest page
     drawQr(c, codes[kind], d, mid - size / 2, base - 40 - size, size, 14, false, 4);

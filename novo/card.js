@@ -72,12 +72,12 @@ async function draw() {
   const styled = withOwn({ ...d, ...style });
   for (const key of styleKeys) { const el = $(key); if (el.type === 'checkbox') el.checked = styled[key]; else if (el !== document.activeElement) el.value = styled[key]; }
   const contacts = Object.fromEntries(CONTACTS.map((k) => [k, contact(k, $(k).value)]));
-  // A ticked contact becomes a code of its own, if a link can be made of what was typed.
+  // A contact is text, a code of its own, or both; a code needs a link made of what was typed.
   const codes = {};
   for (const k of CONTACTS) {
-    const link = contactLink(k, contacts[k]), ticked = $(`${k}Qr`).checked;
-    if (ticked && link) codes[k] = window.QRCode.create(link, { errorCorrectionLevel: 'M' });
-    $(`${k}State`).textContent = !contacts[k] ? '' : !ticked ? t('asText') : link ? t('asCode') : t('noCode');
+    const link = contactLink(k, contacts[k]), mode = $(`${k}Mode`).value;
+    if (mode !== 'text' && link) codes[k] = Object.assign(window.QRCode.create(link, { errorCorrectionLevel: 'M' }), { bare: mode === 'qr' }); // bare: without the name under it
+    $(`${k}State`).textContent = mode !== 'text' && contacts[k] && !link ? t('noCode') : '';
   }
   const logoScale = $('logoPct').value / 100, mm = +$('cardMm').value;
   $('logoPct').disabled = !$('logo').checked;
@@ -149,12 +149,12 @@ try { kept = JSON.parse(localStorage.getItem('own')) || {}; } catch { /* private
 for (const part of FREE) $(`${part}Text`).value = kept[part] || '';
 for (const key of styleKeys) if (kept.style && key in kept.style) style[key] = kept.style[key];
 $('logo').checked = kept.logo !== false;
-// Which contacts are codes, and the two sizes: on the printed card only, never in the code guests scan.
-const SIZES = ['cardMm', 'logoPct'], TICKS = CONTACTS.map((k) => `${k}Qr`);
+// How each contact is shown, and the two sizes: on the printed card only, never in the code guests scan.
+const SIZES = ['cardMm', 'logoPct'], MODES = CONTACTS.map((k) => `${k}Mode`);
 for (const id of SIZES) if (kept[id]) $(id).value = kept[id];
-for (const id of TICKS) $(id).checked = kept[id] === true;
-const keep = () => { try { localStorage.setItem('own', JSON.stringify({ ...Object.fromEntries(FREE.map((part) => [part, $(`${part}Text`).value])), style, logo: $('logo').checked, ...Object.fromEntries(SIZES.map((id) => [id, $(id).value])), ...Object.fromEntries(TICKS.map((id) => [id, $(id).checked])) })); } catch { /* private mode */ } draw(); };
-for (const id of [...FREE.map((part) => `${part}Text`), 'logo', ...SIZES, ...TICKS]) $(id).addEventListener('input', keep);
+for (const k of CONTACTS) $(`${k}Mode`).value = kept[`${k}Mode`] || (kept[`${k}Qr`] ? 'both' : 'text'); // `…Qr` was saved by the ticks before
+const keep = () => { try { localStorage.setItem('own', JSON.stringify({ ...Object.fromEntries(FREE.map((part) => [part, $(`${part}Text`).value])), style, logo: $('logo').checked, ...Object.fromEntries(SIZES.map((id) => [id, $(id).value])), ...Object.fromEntries(MODES.map((id) => [id, $(id).value])) })); } catch { /* private mode */ } draw(); };
+for (const id of [...FREE.map((part) => `${part}Text`), 'logo', ...SIZES, ...MODES]) $(id).addEventListener('input', keep);
 for (const key of styleKeys) $(key).addEventListener('input', () => { style[key] = $(key).type === 'checkbox' ? $(key).checked : $(key).value; keep(); });
 
 // A tap on a text of the card opens its settings right there.

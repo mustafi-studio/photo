@@ -31,13 +31,13 @@
     <p class="hint" data-i18n="asQrHint"></p>
     <div class="pair3">
     <div><label><span class="label" data-i18n="instagram"></span><input type="text" id="instagram" maxlength="200" autocomplete="off"></label>
-      <label class="check"><input type="checkbox" id="instagramQr"><span data-i18n="asQr"></span></label>
+      <select id="instagramMode" aria-label="instagram"><option value="text" data-i18n="mode_text"></option><option value="qr" data-i18n="mode_qr"></option><option value="both" data-i18n="mode_both"></option></select>
       <p class="state" id="instagramState" aria-live="polite"></p></div>
     <div><label><span class="label" data-i18n="youtube"></span><input type="text" id="youtube" maxlength="200" autocomplete="off"></label>
-      <label class="check"><input type="checkbox" id="youtubeQr"><span data-i18n="asQr"></span></label>
+      <select id="youtubeMode" aria-label="youtube"><option value="text" data-i18n="mode_text"></option><option value="qr" data-i18n="mode_qr"></option><option value="both" data-i18n="mode_both"></option></select>
       <p class="state" id="youtubeState" aria-live="polite"></p></div>
     <div><label><span class="label" data-i18n="phone"></span><input type="text" id="phone" maxlength="200" autocomplete="off"></label>
-      <label class="check"><input type="checkbox" id="phoneQr"><span data-i18n="asQr"></span></label>
+      <select id="phoneMode" aria-label="phone"><option value="text" data-i18n="mode_text"></option><option value="qr" data-i18n="mode_qr"></option><option value="both" data-i18n="mode_both"></option></select>
       <p class="state" id="phoneState" aria-live="polite"></p></div>
     </div>
   </fieldset>
