@@ -149,13 +149,13 @@ export const loadFonts = (d, title, names) => Promise.all([
   document.fonts.load(fontOf(d, 'title', 80), title), document.fonts.load(fontOf(d, 'date', 54), title), document.fonts.load(fontOf(d, 'note', 40), d.noteText || 'a'), document.fonts.load(fontOf(d, 'name', 140), names || 'A'), document.fonts.load("30px 'Montserrat'", 'Ač'),
 ]);
 
-export function drawQr(c, code, d, x, y, box, r = 0, plain = false) {
+export function drawQr(c, code, d, x, y, box, r = 0, plain = false, margin = 8) { // margin: light modules around the code, both sides together
   c.mark?.('code', x, y, x + box, y + box);
   const { dark, light } = qrColors(d.qrColor, d.paper);
   c.fillStyle = light;
   if (plain && light === d.paper) { /* the ticket's own paper is light enough */ } else if (r) { c.beginPath(); c.roundRect(x, y, box, box, r); c.fill(); } else c.fillRect(x, y, box, box);
   c.fillStyle = dark;
-  const n = code.modules.size, s = Math.floor(box / (n + 8));
+  const n = code.modules.size, s = Math.floor(box / (n + margin));
   const x0 = x + Math.round((box - s * n) / 2), y0 = y + Math.round((box - s * n) / 2);
   const square = (px, py, w, r) => { c.beginPath(); c.roundRect(px, py, w, w, r); c.fill(); };
   const finder = (i, j) => (i < 7 && (j < 7 || j >= n - 7)) || (i >= n - 7 && j < 7);
@@ -557,9 +557,10 @@ export function widePhoto(c, img) {
   }
 }
 
-function paintWide(c, d, { title, names, sub, code, studio, contacts, invite, own }) {
+function paintWide(c, d, { title, names, sub, code, studio, contacts, invite, own, codes = {}, logoScale = 1 }) {
   const { box, ticket } = PHOTOS[d.photo] || {}, img = photoImage(d.photo), f = FRAMES[d.frame] || FRAMES.none;
   const line = CONTACTS.some((k) => contacts[k]), pass = ticket?.kind === 'pass';
+  const social = hasCodes(codes), inColumn = social && (pass || (!!box && !!img)); // small codes stand under the big one; in the text column beside a wreath or on a pass, where its place is taken
   let col = img && !box ? [165, 945] : [100, 900], qr = [1010, 270, 630], top = 110, end = line ? 1105 : 1150; // the text column, the code and the height for the text
   c.fillStyle = d.paper; c.fillRect(0, 0, WW, WH);
   if (ticket) {
@@ -577,6 +578,7 @@ function paintWide(c, d, { title, names, sub, code, studio, contacts, invite, ow
   if (!ticket) { c.fillStyle = c.strokeStyle = d.accent; wideOrnaments(c, d, f); if (f.top && !f.topH && !f.bottom) top = 158; }
   const bare = invite && !code; // an invitation without a code: its place is free for the names or the details
   if (bare && !ticket && !box) col = img ? [300, 1448] : [330, 1418];
+  if (inColumn) end = 880;
   const width = col[1] - col[0], cx = (col[0] + col[1]) / 2, soft = img || ticket?.art;
   const fit = (value, px, part, w = width) => { let s = px; do { c.font = fontOf(d, part, s); s -= 2; } while (c.measureText(value).width > w && s > 20); return s + 2; };
   const write = (value, px, part, y, x = cx, align = 'center', w = width) => {
@@ -584,6 +586,7 @@ function paintWide(c, d, { title, names, sub, code, studio, contacts, invite, ow
     if (soft) halo(c, d.paper, () => c.fillText(value, x, y));
     c.fillText(value, x, y);
   };
+  if (social && ticket && !pass) qr = [qr[0] + 30, qr[1], 460]; // a little smaller, so that long names still fit above the small codes
   if (code) drawQr(c, code, d, ...qr, img || ticket ? 26 : 0, !!ticket);
   if (bare && (ticket || box)) {
     const place = { d, soft, cx: qr[0] + qr[2] / 2, w: ticket ? 470 : box.size * 0.86 + 20 }, row = inviteRows(c, place, { names, sub, invite });
@@ -638,13 +641,14 @@ function paintWide(c, d, { title, names, sub, code, studio, contacts, invite, ow
   if (invite && !invite.front && !(bare && ticket)) for (const x of inviteRows(c, { d, soft, cx, w: width }, { invite }).details(0.92)) rows.push([x.h(1), (y) => x.draw(y, 1)]);
   add(free.low(1));
   if (studio.width) {
-    const h = invite ? 110 : ticket ? 135 : 165, w = (studio.width / studio.height) * h;
-    rows.push([h + 16, (y) => { if (isDark(d.paper) || (img && d.photo === 'own')) { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(cx - w / 2 - 22, y - 2, w + 44, h + 20, 22); c.fill(); } c.drawImage(studio, cx - w / 2, y + 8, w, h); }]);
+    const h = (invite ? 110 : ticket ? 135 : 165) * logoScale, w = (studio.width / studio.height) * h;
+    rows.push([h + 16, (y) => { if (isDark(d.paper) || (img && d.photo === 'own')) { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(cx - w / 2 - 22, y - 2, w + 44, h + 20, 22); c.fill(); } c.drawImage(studio, cx - w / 2, y + 8, w, h); }, logoScale > 1]);
   }
-  if (line && ticket) rows.push([34, (y) => { c.fillStyle = c.strokeStyle = d.ink; drawContacts(c, contacts, y + 26, 8, width, col[0]); }]);
-  if (invite || own) { // large letters chosen by hand: everything becomes smaller together until it fits
-    const fixed = pass ? rows[0][0] : 0, need = rows.reduce((n, [h]) => n + h, 0) - fixed, room = end - top - fixed - 12 * (rows.length - 1);
-    if (need > room) for (const row of pass ? rows.slice(1) : rows) {
+  if (line && ticket && !social) rows.push([34, (y) => { c.fillStyle = c.strokeStyle = d.ink; drawContacts(c, contacts, y + 26, 8, width, col[0]); }]);
+  if (invite || own || logoScale > 1 || inColumn) { // large letters chosen by hand: everything becomes smaller together until it fits
+    const kept = (row, n) => (pass && !n) || !!row[2]; // a logo made larger on purpose keeps its size
+    const fixed = rows.reduce((sum, row, n) => sum + (kept(row, n) ? row[0] : 0), 0), need = rows.reduce((n, [h]) => n + h, 0) - fixed, room = end - top - fixed - 12 * (rows.length - 1);
+    if (need > room) for (const row of rows.filter((r, n) => !kept(r, n))) {
       const [h, draw] = row, s = room / need;
       row[0] = h * s; row[1] = (y) => { c.save(); c.translate(cx * (1 - s), y); c.scale(s, s); draw(0); c.restore(); };
     }
@@ -652,7 +656,12 @@ function paintWide(c, d, { title, names, sub, code, studio, contacts, invite, ow
   const gap = Math.max(12, (end - top - rows.reduce((n, [h]) => n + h, 0)) / Math.max(1, rows.length - 1)), g = Math.min(gap, 92);
   let y = pass ? top : top + Math.max(0, (end - top - rows.reduce((n, [h]) => n + h, 0) - g * (rows.length - 1)) / 2);
   for (const [h, draw] of rows) { draw(y); y += h + g; }
-  if (line && !ticket) {
+  if (social) {
+    const lined = !ticket && (f.all || f.bottom);
+    if (inColumn) drawSocial(c, d, contacts, codes, col[0], width, pass ? 1130 : 1140, 190);
+    else if (ticket) { const mid = qr[0] + qr[2] / 2; drawSocial(c, d, contacts, codes, mid - 265, 530, 1130, 170); }
+    else drawSocial(c, d, contacts, codes, lined ? 990 : 1000, lined ? 540 : 660, lined ? 1150 : 1178, lined ? 170 : 200);
+  } else if (line && !ticket) {
     if (img) { const q = c.createLinearGradient(0, 1105, 0, 1155); q.addColorStop(0, `${d.paper}00`); q.addColorStop(1, `${d.paper}e6`); c.fillStyle = q; c.fillRect(0, 1105, WW, WH - 1105); }
     c.fillStyle = c.strokeStyle = d.ink; const lined = f.all || f.bottom; drawContacts(c, contacts, lined ? 1150 : 1178, lined ? 230 : 120, WW);
   }
@@ -660,7 +669,7 @@ function paintWide(c, d, { title, names, sub, code, studio, contacts, invite, ow
 
 export function paint(c, design, content) {
   const d = resolve(design);
-  if (isWide(d)) paintWide(c, d, { contacts: {}, ...content }); else if (content.invite) paintInvite(c, d, { contacts: {}, ...content, f: FRAMES[d.frame] || FRAMES.none }); else if (content.own) paintOwn(c, d, { contacts: {}, ...content, f: FRAMES[d.frame] || FRAMES.none, withNote: d.layout === 'text' && !PHOTOS[d.photo]?.box && !!d.noteText.trim() }); else paintUpright(c, d, content);
+  if (isWide(d)) paintWide(c, d, { contacts: {}, ...content }); else if (content.invite) paintInvite(c, d, { contacts: {}, ...content, f: FRAMES[d.frame] || FRAMES.none }); else if (content.own || (PHOTOS[d.photo]?.box && (hasCodes(content.codes) || content.logoScale > 1))) paintOwn(c, d, { contacts: {}, own: {}, ...content, f: FRAMES[d.frame] || FRAMES.none, withNote: d.layout === 'text' && !PHOTOS[d.photo]?.box && !!d.noteText.trim() }); else paintUpright(c, d, content);
 }
 export function calmStrip(c, d) { // under the contacts
   const g = c.createLinearGradient(0, 1600, 0, 1652);
@@ -681,7 +690,36 @@ export function ground(c, d, f, img, line) {
     c.restore();
   }
 }
-function paintUpright(c, design, { title, names, sub, code, studio, contacts = {} }) {
+const PX_MM = 1240 / 105; // the card is 105 mm wide
+/** The main code never gets finer than this many pixels a module (0.34 mm at A6): a larger logo stops there. */
+export const finest = (code) => (code ? 4 * (code.modules.size + 8) : 0);
+// Ticked contacts get their own small code above their name; the others stay plain text in their place.
+const SOCIAL_BASE = 1672, SOCIAL_SIZE = 222;
+export const SOCIAL_TOP = SOCIAL_BASE - 40 - SOCIAL_SIZE; // the baseline of the names, the codes above
+export function drawSocial(c, d, contacts, codes, left, width, base = SOCIAL_BASE, size = SOCIAL_SIZE) {
+  const slot = width / 3, mark = c.mark;
+  c.textAlign = 'left';
+  CONTACTS.forEach((kind, n) => {
+    if (!contacts[kind]) return;
+    const mid = left + slot * (n + 0.5);
+    let px = 30;
+    do { c.font = `${px}px 'Montserrat', sans-serif`; px -= 1; } while (c.measureText(contacts[kind]).width > slot - 60 && px > 12);
+    const x = mid - (46 + c.measureText(contacts[kind]).width) / 2;
+    c.fillStyle = c.strokeStyle = d.ink;
+    icon(c, kind, x, base - 10, 34);
+    c.fillText(contacts[kind], x + 46, base);
+    if (!codes[kind]) return;
+    c.mark = undefined; // a tap here leads to the contacts, not to the link of the guest page
+    drawQr(c, codes[kind], d, mid - size / 2, base - 40 - size, size, 14, false, 4);
+    const m = codes[kind].modules.size;
+    c.smallMm = Math.min(c.smallMm ?? 99, (m * Math.floor(size / (m + 4))) / PX_MM); // how wide the smallest one prints at A6
+    c.mark = mark;
+    mark?.('contacts', mid - size / 2, base - 40 - size, mid + size / 2, base - 40);
+  });
+}
+const hasCodes = (codes) => Object.keys(codes || {}).length > 0;
+
+function paintUpright(c, design, { title, names, sub, code, studio, contacts = {}, codes = {}, logoScale = 1 }) {
   const d = resolve(design), box = PHOTOS[d.photo]?.box, img = photoImage(d.photo);
   if (box) for (const [id, max] of [['titleSize', 70], ['nameSize', 130], ['dateSize', 50]]) d[id] = String(Math.min(d[id], max));
   const f = FRAMES[d.frame] || FRAMES.none, line = CONTACTS.some((k) => contacts[k]);
@@ -697,6 +735,15 @@ function paintUpright(c, design, { title, names, sub, code, studio, contacts = {
   text(title, box ? 92 : 190, +d.titleSize, 'title', img && !box ? Math.min(f.inner || 1080, 720) : f.inner);
   const withNote = d.layout === 'text' && !box;
   const qrBox = box ? [box.x, box.y, box.size] : withNote ? [290, 235, 660] : img ? [200, 250, 840] : [180, 250, 880];
+  // The logo keeps its place; where it grows or small codes stand below it, what is above gives way.
+  const social = hasCodes(codes), h0 = box ? 145 : line ? 185 : 250, y0 = box ? 1480 : line ? 1432 : 1420;
+  const place = (h) => { const y = social ? SOCIAL_TOP - 12 - h : logoScale > 1 ? y0 + h0 - h : y0 + (h0 - h) / 2; return [y, social || logoScale > 1 ? Math.max(0, y0 - y) : 0]; };
+  let logoH = h0 * logoScale, [logoY, lift] = place(logoH);
+  const over = code && studio.width ? lift - Math.max(0, qrBox[2] - finest(code)) : 0;
+  if (over > 0) { logoH = Math.max(Math.min(logoH, h0 * 0.7), logoH - over); [logoY, lift] = place(logoH); }
+  c.logoUsed = logoH / h0;
+  const limit = 1405 - lift;
+  if (lift) { qrBox[0] += lift / 2; qrBox[2] -= lift; }
   if (code) drawQr(c, code, d, ...qrBox, img ? 28 : 0);
   // The date starts below the deepest letter of the names (the j of a script font hangs low).
   let px = +d.nameSize;
@@ -705,13 +752,14 @@ function paintUpright(c, design, { title, names, sub, code, studio, contacts = {
   // Bigger names move down, away from the code; the date follows them.
   let nameY = 1130 + Math.max(112, Math.round(d.nameSize * 0.9));
   if (sub) nameY = Math.max(1225, Math.min(nameY, 1405 - drop));
+  nameY -= lift;
   if (box) nameY = sub ? Math.min(1345, 1440 - drop) : 1370; // below the wreath; the logo is a little smaller there
   if (withNote) {
     const below = d.nameSize * 0.9 + (sub ? drop : d.nameSize * 0.25);
-    const note = noteLines(c, d, 980, 1405 - 905 - below), step = note.px * 1.42;
+    const top = 905 - lift, note = noteLines(c, d, 980, limit - top - below), step = note.px * 1.42;
     const tall = note.lines.length ? note.px + step * (note.lines.length - 1) : 0;
-    const free = Math.max(0, 1405 - 905 - tall - below); // shared out as white space around the small text
-    const noteY = 905 + free * 0.3 + note.px;
+    const free = Math.max(0, limit - top - tall - below); // shared out as white space around the small text
+    const noteY = top + free * 0.3 + note.px;
     c.font = fontOf(d, 'note', note.px); c.fillStyle = d.noteColor; c.textAlign = 'left';
     note.lines.forEach((l, n) => {
       const w = note.measure(l);
@@ -719,16 +767,17 @@ function paintUpright(c, design, { title, names, sub, code, studio, contacts = {
       if (!note.gap) c.fillText(l, x, noteY + n * step);
       else for (const ch of l) { c.fillText(ch, x, noteY + n * step); x += c.measureText(ch).width + note.gap; }
     });
-    nameY = Math.round(905 + free * 0.65 + tall + d.nameSize * 0.9);
+    nameY = Math.round(top + free * 0.65 + tall + d.nameSize * 0.9);
   }
   text(names, nameY, +d.nameSize, 'name', img && !box ? 940 : undefined);
   if (sub) text(sub, nameY + drop, +d.dateSize, 'date');
   if (line && img) calmStrip(c, d);
   if (studio.width) {
-    const h = box ? 145 : line ? 185 : 250, w = (studio.width / studio.height) * h, y = box ? 1480 : line ? 1432 : 1420;
+    const h = logoH, w = (studio.width / studio.height) * h, y = logoY;
     if (isDark(d.paper) || (img && d.photo === 'own')) { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(W / 2 - w / 2 - 24, y - 10, w + 48, h + 20, 24); c.fill(); }
     c.drawImage(studio, W / 2 - w / 2, y, w, h);
   }
   c.fillStyle = c.strokeStyle = d.ink;
-  if (line) drawContacts(c, contacts, 1672, f.pad);
+  if (social) drawSocial(c, d, contacts, codes, f.pad || 110, W - 2 * (f.pad || 110));
+  else if (line) drawContacts(c, contacts, 1672, f.pad);
 }

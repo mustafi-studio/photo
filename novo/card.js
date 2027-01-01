@@ -1,9 +1,9 @@
 // Builds the guest page address and a printable card with its QR code. Nothing is sent anywhere.
 import { initI18n, t } from './i18n.js';
 import { linkCode, isShareLink } from './common.js';
-import { CATEGORIES, DESIGNS, FRAME_NAMES, CONTACTS, cardSize, contact, encodeDesign, fontOf, isWide, loadFonts, paint, resolve } from './design.js';
+import { CATEGORIES, DESIGNS, FRAME_NAMES, CONTACTS, cardSize, contact, contactLink, encodeDesign, fontOf, isWide, loadFonts, paint, resolve } from './design.js';
 import { PHOTOS, PHOTO_NAMES, setOwnPhoto } from './photos.js';
-import { sheetPdf } from './sheet.js';
+import { sheetLayout, sheetPdf, cardMm } from './sheet.js';
 import { drawInvitation, initInvitation } from './invitation.js';
 import { withOwn } from './invite.js';
 import { FREE, copyPart, styleKeys, textPart } from './parts.js';
@@ -14,6 +14,7 @@ const studio = new Image();
 studio.src = 'studio.png';
 let url = '';
 let drawing = 0;
+let repaint = null; // paints the card as it is shown, for the download in another size
 
 // The design fields of the form; a ready-made design fills all of them except these four.
 const KEEP = ['headline', 'layout', 'noteKind', 'noteText'];
@@ -71,6 +72,16 @@ async function draw() {
   const styled = withOwn({ ...d, ...style });
   for (const key of styleKeys) { const el = $(key); if (el.type === 'checkbox') el.checked = styled[key]; else if (el !== document.activeElement) el.value = styled[key]; }
   const contacts = Object.fromEntries(CONTACTS.map((k) => [k, contact(k, $(k).value)]));
+  // A ticked contact becomes a code of its own, if a link can be made of what was typed.
+  const codes = {};
+  for (const k of CONTACTS) {
+    const link = contactLink(k, contacts[k]), ticked = $(`${k}Qr`).checked;
+    if (ticked && link) codes[k] = window.QRCode.create(link, { errorCorrectionLevel: 'M' });
+    $(`${k}State`).textContent = !contacts[k] ? '' : !ticked ? t('asText') : link ? t('asCode') : t('noCode');
+  }
+  const logoScale = $('logoPct').value / 100, mm = +$('cardMm').value;
+  $('logoPct').disabled = !$('logo').checked;
+  $('logoPctOut').textContent = `${$('logoPct').value} %`;
   url = '';
   if (code && accepted && names && (type !== 'other' || custom)) {
     const u = new URL('./', document.baseURI);
@@ -88,15 +99,27 @@ async function draw() {
   if (seq !== drawing) return;
   [$('card').width, $('card').height] = cardSize(d);
   $('card').classList.toggle('wide', isWide(d));
+  const wide = isWide(d), fit = sheetLayout(mm, wide), [long, short] = [cardMm(mm)[1], mm].map(Math.floor);
+  $('cardMmOut').textContent = `${wide ? long : short} × ${wide ? short : long} mm · A4: ${fit.cols * fit.rows}×`;
+  $('sheet').textContent = t('sheetN', { n: fit.cols * fit.rows });
   const c = $('card').getContext('2d');
   const qr = url ? window.QRCode.create(url, { errorCorrectionLevel: 'M' }) : null;
   const logo = $('logo').checked, changed = !logo || Object.values(own).some((v) => v.trim());
   spots.length = 0;
-  paint(c, styled, { title, names, sub, code: qr, studio: logo ? studio : {}, contacts, ...(changed && { own }) });
+  const content = { title, names, sub, code: qr, studio: logo ? studio : {}, contacts, codes, logoScale, ...(changed && { own }) };
+  c.logoUsed = logoScale; c.smallMm = undefined;
+  paint(c, styled, content);
+  // Where the design has no room for so large a logo, the slider says what is really on the card.
+  if (logo && c.logoUsed < logoScale - 0.005) $('logoPctOut').textContent += ` → ${Math.round(c.logoUsed * 100)} %`;
+  const small = c.smallMm && (c.smallMm * mm) / 105;
+  $('smallHint').hidden = !small || small >= 13;
+  if (small) $('smallHint').textContent = t('smallCodes', { n: Math.round(small) });
+  const test = (on) => { if (location.protocol !== 'https:') { on.fillStyle = '#c00'; on.textAlign = 'center'; on.font = '60px serif'; on.fillText(t('testCard'), $('card').width / 2, 80); } };
+  repaint = (on) => { paint(on, styled, content); test(on); };
   tap.moved();
   offer((part) => !!own[part].trim());
   drawInvitation({ design: { ...d, ...style }, names, date, type, custom, url, contacts });
-  if (location.protocol !== 'https:') { c.fillStyle = '#c00'; c.textAlign = 'center'; c.font = '60px serif'; c.fillText(t('testCard'), $('card').width / 2, 80); }
+  test(c);
 }
 
 try { $('link').value = localStorage.getItem('link') || ''; } catch { /* private mode */ }
@@ -126,8 +149,12 @@ try { kept = JSON.parse(localStorage.getItem('own')) || {}; } catch { /* private
 for (const part of FREE) $(`${part}Text`).value = kept[part] || '';
 for (const key of styleKeys) if (kept.style && key in kept.style) style[key] = kept.style[key];
 $('logo').checked = kept.logo !== false;
-const keep = () => { try { localStorage.setItem('own', JSON.stringify({ ...Object.fromEntries(FREE.map((part) => [part, $(`${part}Text`).value])), style, logo: $('logo').checked })); } catch { /* private mode */ } draw(); };
-for (const id of [...FREE.map((part) => `${part}Text`), 'logo']) $(id).addEventListener('input', keep);
+// Which contacts are codes, and the two sizes: on the printed card only, never in the code guests scan.
+const SIZES = ['cardMm', 'logoPct'], TICKS = CONTACTS.map((k) => `${k}Qr`);
+for (const id of SIZES) if (kept[id]) $(id).value = kept[id];
+for (const id of TICKS) $(id).checked = kept[id] === true;
+const keep = () => { try { localStorage.setItem('own', JSON.stringify({ ...Object.fromEntries(FREE.map((part) => [part, $(`${part}Text`).value])), style, logo: $('logo').checked, ...Object.fromEntries(SIZES.map((id) => [id, $(id).value])), ...Object.fromEntries(TICKS.map((id) => [id, $(id).checked])) })); } catch { /* private mode */ } draw(); };
+for (const id of [...FREE.map((part) => `${part}Text`), 'logo', ...SIZES, ...TICKS]) $(id).addEventListener('input', keep);
 for (const key of styleKeys) $(key).addEventListener('input', () => { style[key] = $(key).type === 'checkbox' ? $(key).checked : $(key).value; keep(); });
 
 // A tap on a text of the card opens its settings right there.
@@ -204,7 +231,16 @@ function save(blob, ending, start = 'qr') {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
-$('download').addEventListener('click', () => $('card').toBlob((blob) => save(blob, '.png')));
-// One A4 page with the card four times, in its true size (A6), to print and cut.
-$('sheet').addEventListener('click', () => $('card').toBlob(async (blob) => save(sheetPdf(new Uint8Array(await blob.arrayBuffer()), $('card').width, $('card').height), '-A4.pdf'), 'image/jpeg', 0.96));
+// The card in 300 dpi for the chosen size, painted anew so that it stays sharp.
+function printed() {
+  const k = $('cardMm').value / 105;
+  if (k === 1 || !repaint) return $('card');
+  const big = Object.assign(document.createElement('canvas'), { width: Math.round($('card').width * k), height: Math.round($('card').height * k) }), on = big.getContext('2d');
+  on.scale(k, k);
+  repaint(on);
+  return big;
+}
+$('download').addEventListener('click', () => printed().toBlob((blob) => save(blob, '.png')));
+// One A4 page with the card as often as it fits in its true size, to print and cut.
+$('sheet').addEventListener('click', () => { const card = printed(); card.toBlob(async (blob) => save(sheetPdf(new Uint8Array(await blob.arrayBuffer()), card.width, card.height, +$('cardMm').value), '-A4.pdf'), 'image/jpeg', 0.96); });
 initI18n(() => { for (const o of document.querySelectorAll('#frame option, #i-frame option')) o.textContent = t(`frame_${o.value}`); for (const o of $('photo').options) o.textContent = t(PHOTOS[o.value] && ['none', 'own'].includes(o.value) ? `photo_${o.value}` : `design_${o.value}`); draw(); });

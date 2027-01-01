@@ -27,7 +27,20 @@
   <label id="customField" hidden><span class="label" data-i18n="customAnlass"></span><input type="text" id="custom" maxlength="40"></label>
   <label><span class="label" data-i18n="eventNames"></span><input type="text" id="names" maxlength="60"></label>
   <label><span class="label" data-i18n="eventDate"></span><input type="text" id="date" maxlength="40"></label>
-  <div class="pair3"><label><span class="label" data-i18n="instagram"></span><input type="text" id="instagram" maxlength="200" autocomplete="off"></label><label><span class="label" data-i18n="youtube"></span><input type="text" id="youtube" maxlength="200" autocomplete="off"></label><label><span class="label" data-i18n="phone"></span><input type="text" id="phone" maxlength="200" autocomplete="off"></label></div>
+  <fieldset class="part"><legend data-i18n="contacts"></legend>
+    <p class="hint" data-i18n="asQrHint"></p>
+    <div class="pair3">
+    <div><label><span class="label" data-i18n="instagram"></span><input type="text" id="instagram" maxlength="200" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="instagramQr"><span data-i18n="asQr"></span></label>
+      <p class="state" id="instagramState" aria-live="polite"></p></div>
+    <div><label><span class="label" data-i18n="youtube"></span><input type="text" id="youtube" maxlength="200" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="youtubeQr"><span data-i18n="asQr"></span></label>
+      <p class="state" id="youtubeState" aria-live="polite"></p></div>
+    <div><label><span class="label" data-i18n="phone"></span><input type="text" id="phone" maxlength="200" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="phoneQr"><span data-i18n="asQr"></span></label>
+      <p class="state" id="phoneState" aria-live="polite"></p></div>
+    </div>
+  </fieldset>
   <span class="label" data-i18n="chooseDesign"></span>
   <div class="categories" id="categories"></div>
   <div class="designs" id="designs"></div>
@@ -63,6 +76,9 @@
     </fieldset>
   </div></details>
   <p class="error" id="problem" role="alert" hidden></p>
+  <label class="slider"><span class="label"><span data-i18n="cardSize"></span> <output id="cardMmOut"></output></span><input type="range" id="cardMm" min="74" max="148" step="1" value="105"></label>
+  <p class="hint" id="smallHint" hidden></p>
+  <label class="slider"><span class="label"><span data-i18n="logoSize"></span> <output id="logoPctOut"></output></span><input type="range" id="logoPct" min="50" max="150" step="5" value="100"></label>
   <canvas id="card" width="1240" height="1748"></canvas>
   <p class="hint" id="tapHint" data-i18n="tapHint"></p>
   <button type="button" class="primary" id="download" data-i18n="card" disabled></button>

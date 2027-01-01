@@ -1,5 +1,6 @@
 const T = {
   en: {
+    contacts: 'Contacts', asQrHint: 'Ticked: a small QR code. Not ticked: plain text, as before.', asQr: 'as QR code', asText: 'On the card: text', asCode: 'On the card: QR code', noCode: 'No link can be made of this, so it stays text.', cardSize: 'Card size for printing:', logoSize: 'Logo size:', smallCodes: 'The little codes on this card are only about {n} mm wide and harder to scan. Print one and try it first.', sheetN: 'A4 sheet, {n} per page (PDF)',
     tapHint: 'Tap any text on the card to change it right here.', tapMore: 'All settings', tapDone: 'Done',
     freeTop: 'Own text at the very top (optional)', freeCode: 'Own text under the QR code (optional)', freeNames: 'Own text under the names (optional)', freeLow: 'Own text at the bottom, above the logo (optional)', showContacts: 'Show Instagram, YouTube and phone',
     inviteTexts: 'Texts and fonts: change each one', fontRow: 'Font, size, colour',
@@ -39,6 +40,7 @@ const T = {
     branding: 'Placeholder branding in use. Add to the branding folder: {list}', qr: 'QR code', noPreview: 'No preview', offline: 'No connection to the server.',
   },
   de: {
+    contacts: 'Kontakte', asQrHint: 'Mit Häkchen: ein kleiner QR-Code. Ohne Häkchen: normaler Text wie bisher.', asQr: 'als QR-Code', asText: 'Auf der Karte: Text', asCode: 'Auf der Karte: QR-Code', noCode: 'Daraus lässt sich kein Link machen, es bleibt Text.', cardSize: 'Kartengröße für den Druck:', logoSize: 'Logogröße:', smallCodes: 'Die kleinen Codes sind auf dieser Karte nur etwa {n} mm breit und schwerer zu scannen. Erst eine Probe drucken.', sheetN: 'A4-Blatt, {n} pro Seite (PDF)',
     tapHint: 'Tippe auf einen Text in der Karte und ändere ihn direkt hier.', tapMore: 'Alle Einstellungen', tapDone: 'Fertig',
     freeTop: 'Eigener Text ganz oben (optional)', freeCode: 'Eigener Text unter dem QR-Code (optional)', freeNames: 'Eigener Text unter den Namen (optional)', freeLow: 'Eigener Text unten, über dem Logo (optional)', showContacts: 'Instagram, YouTube und Telefon zeigen',
     inviteTexts: 'Texte und Schriften: alles einzeln ändern', fontRow: 'Schrift, Größe, Farbe',
@@ -78,6 +80,7 @@ const T = {
     branding: 'Platzhalter-Design aktiv. Bitte im Ordner „branding“ ergänzen: {list}', qr: 'QR-Code', noPreview: 'Keine Vorschau', offline: 'Keine Verbindung zum Server.',
   },
   bs: {
+    contacts: 'Kontakti', asQrHint: 'S kvačicom: mali QR kod. Bez kvačice: običan tekst, kao i dosad.', asQr: 'kao QR kod', asText: 'Na kartici: tekst', asCode: 'Na kartici: QR kod', noCode: 'Od ovoga se ne može napraviti link, ostaje tekst.', cardSize: 'Veličina kartice za štampu:', logoSize: 'Veličina logotipa:', smallCodes: 'Mali kodovi su na ovoj kartici široki samo oko {n} mm i teže se skeniraju. Prvo odštampaj jednu probnu.', sheetN: 'A4 list, {n} po strani (PDF)',
     tapHint: 'Dodirni bilo koji tekst na kartici i promijeni ga odmah ovdje.', tapMore: 'Sva podešavanja', tapDone: 'Gotovo',
     freeTop: 'Vlastiti tekst na samom vrhu (neobavezno)', freeCode: 'Vlastiti tekst ispod QR koda (neobavezno)', freeNames: 'Vlastiti tekst ispod imena (neobavezno)', freeLow: 'Vlastiti tekst dole, iznad logotipa (neobavezno)', showContacts: 'Prikaži Instagram, YouTube i telefon',
     inviteTexts: 'Tekstovi i slova: sve se mijenja posebno', fontRow: 'Slova, veličina, boja',
@@ -117,6 +120,7 @@ const T = {
     branding: 'Koristi se privremeni dizajn. Dodajte u mapu „branding“: {list}', qr: 'QR kod', noPreview: 'Nema pregleda', offline: 'Nema veze sa serverom.',
   },
   sq: {
+    contacts: 'Kontaktet', asQrHint: 'Me shenjë: një kod i vogël QR. Pa shenjë: tekst i thjeshtë, si më parë.', asQr: 'si kod QR', asText: 'Në kartë: tekst', asCode: 'Në kartë: kod QR', noCode: 'Nga kjo nuk mund të bëhet lidhje, mbetet tekst.', cardSize: 'Madhësia e kartës për shtyp:', logoSize: 'Madhësia e logos:', smallCodes: 'Kodet e vogla në këtë kartë janë vetëm rreth {n} mm dhe skanohen më vështirë. Shtypni një provë më parë.', sheetN: 'Fletë A4, {n} për faqe (PDF)',
     tapHint: 'Prek çdo tekst në kartë dhe ndryshoje këtu.', tapMore: 'Të gjitha cilësimet', tapDone: 'Gati',
     freeTop: 'Tekst i yti në krye (opsional)', freeCode: 'Tekst i yti nën kodin QR (opsional)', freeNames: 'Tekst i yti nën emrat (opsional)', freeLow: 'Tekst i yti poshtë, mbi logon (opsional)', showContacts: 'Shfaq Instagram, YouTube dhe telefonin',
     inviteTexts: 'Tekstet dhe shkronjat: ndrysho secilin veç', fontRow: 'Shkronjat, madhësia, ngjyra',

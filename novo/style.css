@@ -223,3 +223,8 @@ h1 { text-transform: uppercase; letter-spacing: .1em; font-size: clamp(1.4rem, 5
 .adders { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
 .adders button { min-height: 38px; padding: .2rem .8rem; font-size: .9rem; letter-spacing: 0; }
 .found { outline: 3px solid #e5383b; outline-offset: 6px; }
+
+/* Contacts as a code or as text, and the two size sliders. */
+.state { margin: 0; font-size: .85rem; color: var(--muted); }
+.slider input[type=range] { width: 100%; min-height: 46px; accent-color: var(--ink); }
+.slider output { font-weight: 600; }

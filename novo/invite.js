@@ -1,5 +1,5 @@
 // Invitations: the same designs with names, text, date, time and place instead of (or together with) the QR code.
-import { W, fontOf, drawQr, halo, couple, drawContacts, ground, calmStrip, isDark } from './design.js';
+import { W, fontOf, drawQr, halo, couple, drawContacts, ground, calmStrip, isDark, drawSocial, SOCIAL_TOP, finest } from './design.js';
 import { PHOTOS, photoImage, surround } from './photos.js';
 import { heart } from './ornaments.js';
 
@@ -111,7 +111,7 @@ export function paintInvite(c, d, { title, names, sub, code, studio, contacts, i
 }
 
 // Logo and contacts at the bottom of the card.
-function signed(c, d, { studio, contacts, f, img, line, logo, foot }) {
+function signed(c, d, { studio, contacts, codes, f, img, line, logo, foot }) {
   if (line && img) calmStrip(c, d);
   if (logo) {
     const w = (studio.width / studio.height) * logo, y = foot - logo;
@@ -119,30 +119,43 @@ function signed(c, d, { studio, contacts, f, img, line, logo, foot }) {
     c.drawImage(studio, W / 2 - w / 2, y, w, logo);
   }
   c.fillStyle = c.strokeStyle = d.ink;
-  if (line) drawContacts(c, contacts, 1672, f.pad);
+  if (Object.keys(codes || {}).length) drawSocial(c, d, contacts, codes, f.pad || 110, W - 2 * (f.pad || 110));
+  else if (line) drawContacts(c, contacts, 1672, f.pad);
 }
 
 /** The upright QR card with free texts or without the logo: everything finds its place around the code. */
-export function paintOwn(c, d, { title, names, sub, code, studio, contacts, f, own, withNote }) {
+export function paintOwn(c, d, { title, names, sub, code, studio, contacts, f, own, withNote, codes = {}, logoScale = 1 }) {
   const { box } = PHOTOS[d.photo] || {}, img = photoImage(d.photo), line = Object.values(contacts).some(Boolean), has = (part) => !!own[part]?.trim();
   const rows = (w) => inviteRows(c, { d: { ...d, noteText: withNote ? d.noteText : '' }, soft: !!img, cx: W / 2, w }, { title, names, sub, code: null, own });
-  const logo = studio.width ? (box ? 105 : 150) : 0, foot = line ? 1625 : 1680, end = logo ? foot - logo - 30 : line ? 1590 : f.all || f.bottom ? 1590 : 1630;
+  const social = Object.keys(codes).length > 0, usual = box ? 105 : 150;
+  let logo = studio.width ? usual * logoScale : 0;
+  const below = line ? 1590 : f.all || f.bottom ? 1590 : 1630, plainFoot = line ? 1625 : 1680, foot = social ? SOCIAL_TOP - 12 : plainFoot;
+  let end = logo ? foot - logo - 30 : social ? SOCIAL_TOP - 20 : below;
+  let lift = Math.max(0, (studio.width ? plainFoot - usual - 30 : below) - end); // room taken by a larger logo or the small codes
   const under = has('mid') + has('low') + (withNote ? 2 : 0), r = rows(img ? 860 : f.topH ? 900 : 980);
+  const codeY = has('top') ? (f.topH ? 370 : 330) : 250; // where the code starts on a card without a wreath
+  const full = Math.min([img ? 840 : 880, 780, 720, 660][Math.min(under, 3)], 1090 - codeY + (under ? 0 : 40));
+  if (logo) { // a larger logo, or the small codes, never make the main code too fine to scan: the logo gives way
+    const room = box ? (0.8 - finest(code) / box.size) * 1340 : full - finest(code);
+    const less = code ? logo - Math.max(Math.min(logo, usual * 0.7), logo - Math.max(0, lift - Math.max(0, room))) : 0;
+    logo -= less; end += less; lift = Math.max(0, lift - less);
+    c.logoUsed = logo / usual;
+  }
   let low;
   if (box) {
-    const y = has('top') ? 100 : 40, s = 0.8;
+    const y = has('top') ? 100 : 40, s = 0.8 - lift / 1340;
     if (img) wreath(c, d, img, s, y); else ground(c, d, f, img, line);
     stack([r.top(0.95), r.title(0.92)], 30, y + 90, 16);
     if (code) drawQr(c, code, d, W * (1 - s) / 2 + box.x * s, y + box.y * s, box.size * s, 24);
-    low = y + 1072;
+    low = y + Math.round(1340 * s);
   } else {
     ground(c, d, f, img, line);
-    const from = has('top') ? (f.topH || f.all || img ? 130 : 90) : 110, y = has('top') ? (f.topH ? 370 : 330) : 250, s = Math.min([img ? 840 : 880, 780, 720, 660][Math.min(under, 3)], 1090 - y + (under ? 0 : 40));
+    const from = has('top') ? (f.topH || f.all || img ? 130 : 90) : 110, y = codeY, s = full - lift;
     const head = rows(img ? 720 : f.inner || 1080);
     stack([head.top(1), head.title(1)], from, y - 16, 30);
     if (code) drawQr(c, code, d, (W - s) / 2, y, s, img ? 28 : 0);
     low = y + s + 24;
   }
   stack([r.mid(1), withNote && r.text(1), r.names(1), r.date(1), r.low(1)], low, end, 56);
-  signed(c, d, { studio, contacts, f, img, line, logo, foot });
+  signed(c, d, { studio, contacts, codes, f, img, line, logo, foot });
 }
